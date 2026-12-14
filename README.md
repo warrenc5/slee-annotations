@@ -18,11 +18,79 @@ The processing logic is split across cohesive top level classes:
 - `SleeAnnotationProcessor` - the `javax.annotation.processing.Processor` entry point, orchestrating the pipeline
 - `AnnotationSupport` - annotation name constants and annotation mirror -> DOM node building (`createNode`, EnvEntry/CMPField/ProfileSpec/StaticQuery processing, usage parameters)
 - `SleeTypeResolver` - resolves the annotated element's base type for joinpoint generation
+- `GeneratorCache` - content-hash index of generated aspects so unchanged sources are not regenerated (see below)
 - `DescriptorSupport` - processes pre-existing META-INF SLEE descriptors found on the classpath, mapping DTD system ids to the bundled xslt templates
 - `CaseUtility` - string case helpers (camel case, kebab case, sentence case)
-- `aspect` package - `JoinpointSynthesizer` (missing interfaces/methods joinpoints), `OutputProcessor` (transform output and aspect splitting), `DescriptorGenerator` (deployment descriptor xml generation)
+- `aspect` package - `JoinpointSynthesizer` (missing interfaces/methods joinpoints), `OutputProcessor` (transform output and aspect splitting, gated on the generator cache), `DescriptorGenerator` (deployment descriptor xml generation)
 - `visitor` package - `javax.lang.model` element visitors used to inspect annotated types
 - `xml` package - `XmlSupport`, `TransformerSupport`, catalog resolver, sax error handling and DOM helpers
+
+### Generation cache
+
+Rebuilding a project whose annotated sources have not changed no longer
+regenerates the per-class `.aj` aspects. `GeneratorCache` keeps a java
+`Properties` index - stored through the processing `Filer`, so it lives
+and dies with the generated sources - holding:
+
+- a **toolchain fingerprint**: sha256 of the processor jar bytes plus the
+  sorted processor options (excluding `quiet`). A mismatch (new processor
+  jar or different options) discards the index and everything regenerates.
+- per annotated class fqn: the **sha256 of its source file**, its **size
+  and mtime** (a cheap pre-check that avoids re-reading unchanged files)
+  and the **path of its generated `.aj`**.
+
+The decision flow per build:
+
+1. step 1 fingerprints each annotated owner class via `track()` - the
+   loaded index is not touched here, so decisions always compare current
+   sources against the *previous* build's fingerprints
+2. step 2 calls `syncChanged()`; when nothing changed and nothing was
+   removed the whole generation step is skipped ("no annotated sources
+   changed ... skipping")
+3. after a successful generation run `commit()` merges the new
+   fingerprints into the index, prunes the `.aj` files of deleted sources
+   and saves
+
+The cache is **enabled by default**; `-Acache=false` (or `-Dcache=false`)
+still writes the index but regenerates everything on every build. The
+index location is logged at INFO, e.g.
+`target/generated-sources/aspectj-maven-plugin/slee-generator-index.properties`.
+
+### Processor options
+
+| Option | Effect |
+| --- | --- |
+| `-Acache=false` / `-Dcache=false` | regenerate all aspects every build; the index file is still kept fresh |
+| `-Aquiet` / `-Dquiet=true` | quiesce the whole JUL tree (root logger, its handlers and every configured logger) to WARNING |
+| `-Anofail` | log processing errors instead of failing the build |
+| `-Anobinary` | do not process annotations found only on compiled classes |
+| `-Adebug` | extra output for the generated aspects |
+| `-Askip` | bypass annotation processing entirely |
+| `-Amixed` | mixed mode DOM/aspect generation (default true) |
+| `-AannGen` | reverse round trip: descriptors -> annotated java sources |
+| `-AtransformerFactoryClass` | override the JAXP TransformerFactory used for the xslt steps |
+
+The examples module exposes the common ones as maven properties:
+`slee.annotation.cache`, `slee.annotation.quiet`, `slee.annotation.no-binary`.
+
+### Developer notes
+
+- **JDK 25 is required** to build the processor: `trackSourceHash` uses
+  the JDK 25 `Elements.getFileObjectOf` default method.
+- Build the processor and examples with:
+  `JAVA_HOME=<jdk25> mvn -o install -DskipTests -pl processor` then
+  `mvn -o compile -pl examples` (the examples build is the functional test
+  case - the second build should log the cache skip).
+- The processor test sources are **not compiled by maven** (testCompile
+  is skipped in the pom). Run them manually:
+  `javac -proc:none -cp <junit+hamcrest+processor/target/classes>` - the
+  `-proc:none` flag is required or the ServiceLoader picks up the processor
+  itself and fails - then
+  `java org.junit.runner.JUnitCore mobi.mofokom.javax.slee.test.GeneratorCacheTest`.
+- The main compile runs through the AspectJ/ECJ toolchain, which has been
+  seen to emit `Unresolved compilation problem` error stubs while still
+  reporting BUILD SUCCESS. When something behaves impossibly, compile the
+  sources with plain `javac` to check for real errors.
 
 ### Reverse round trip: descriptors -> annotated java sources
 
