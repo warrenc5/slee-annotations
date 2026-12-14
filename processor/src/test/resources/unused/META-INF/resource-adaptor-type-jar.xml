@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE resource-adaptor-type-jar PUBLIC "-//Sun Microsystems, Inc.//DTD JAIN SLEE Resource Adaptor Type 1.1//EN" "http://java.sun.com/dtd/slee-resource-adaptor-type-jar_1_1.dtd">
+<resource-adaptor-type-jar id="N65537">
+  <resource-adaptor-type id="N65540">
+    <description id="N65543">Resource Adaptor Definitions Auto-Generated Fri Dec 15 02:42:09 AEDT 2023</description>
+    <resource-adaptor-type-name id="N65546">ExampleAnnotatedResourceAdaptorType</resource-adaptor-type-name>
+    <resource-adaptor-type-vendor id="N65549">ISV1</resource-adaptor-type-vendor>
+    <resource-adaptor-type-version id="N65552">1.0</resource-adaptor-type-version>
+    <library-ref id="N65555">
+      <description id="N65557"/>
+      <library-name id="N65559">ExampleLibrary</library-name>
+      <library-vendor id="N65562">ISV1</library-vendor>
+      <library-version id="N65565">1.0</library-version>
+    </library-ref>
+    <resource-adaptor-type-classes id="N65569">
+      <description id="N65571"/>
+      <activity-type id="N65573">
+        <description id="N65575"/>
+        <activity-type-name id="N65577">org.mobicents.slee.annotations.examples.resource.ExampleActivity</activity-type-name>
+      </activity-type>
+      <activity-context-interface-factory-interface id="N65581">
+        <description id="N65583"/>
+        <activity-context-interface-factory-interface-name id="N65585">org.mobicents.slee.annotations.examples.resource.ExampleActivityContextInterfaceFactory</activity-context-interface-factory-interface-name>
+      </activity-context-interface-factory-interface>
+      <resource-adaptor-interface id="N65589">
+        <description id="N65591"/>
+        <resource-adaptor-interface-name id="N65593">org.mobicents.slee.annotations.examples.resource.ExampleResourceAdaptorSbbInterface</resource-adaptor-interface-name>
+      </resource-adaptor-interface>
+    </resource-adaptor-type-classes>
+  </resource-adaptor-type>
+</resource-adaptor-type-jar>

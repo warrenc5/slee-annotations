@@ -4,3 +4,4 @@ broken
 *.versionsBackup
 feature-pack
 nb-configuration.xml
+.rvn.json

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE sbb-jar PUBLIC "-//Sun Microsystems, Inc.//DTD JAIN SLEE SBB 1.1//EN" "http://java.sun.com/dtd/slee-sbb-jar_1_1.dtd">
+<sbb-jar id="N65537">
+  <description id="N65540">SBB Definitions Auto-Generated Sun Jul 20 08:52:40 AEST 2025</description>
+  <sbb id="N65543">
+    <description id="N65546"/>
+    <sbb-name id="N65548">SimpleExampleAnnotatedSbb</sbb-name>
+    <sbb-vendor id="N65551">ISV1</sbb-vendor>
+    <sbb-version id="N65554">1.0</sbb-version>
+    <sbb-alias id="N65557">SimpleSbb</sbb-alias>
+    <sbb-classes id="N65560">
+      <sbb-abstract-class id="N65562">
+        <sbb-abstract-class-name id="N65564">mobi.mofokom.javax.slee.annotations.examples.sbb.NoInterfaceSbb</sbb-abstract-class-name>
+      </sbb-abstract-class>
+      <sbb-local-interface isolate-security-permissions="False" id="N65568">
+        <sbb-local-interface-name id="N65571">mobi.mofokom.javax.slee.annotations.examples.sbb.NotExtendsSbbLocalObject</sbb-local-interface-name>
+      </sbb-local-interface>
+    </sbb-classes>
+  </sbb>
+  <sbb id="N65577">
+    <description id="N65580"/>
+    <sbb-name id="N65582">SecondExampleAnnotatedSbb</sbb-name>
+    <sbb-vendor id="N65585">ISV1</sbb-vendor>
+    <sbb-version id="N65588">1.0</sbb-version>
+    <sbb-alias id="N65591">SecondSbb</sbb-alias>
+    <sbb-classes id="N65594">
+      <sbb-abstract-class id="N65596">
+        <sbb-abstract-class-name id="N65598">mobi.mofokom.javax.slee.annotations.examples.sbb.CMPSbb2</sbb-abstract-class-name>
+        <cmp-field id="N65601">
+          <cmp-field-name id="N65603">timer</cmp-field-name>
+        </cmp-field>
+      </sbb-abstract-class>
+    </sbb-classes>
+  </sbb>
+  <sbb id="N65610">
+    <description id="N65613"/>
+    <sbb-name id="N65615">SimpleExampleAnnotatedSbb</sbb-name>
+    <sbb-vendor id="N65618">ISV1</sbb-vendor>
+    <sbb-version id="N65621">1.0</sbb-version>
+    <sbb-alias id="N65624">SimpleSbb</sbb-alias>
+    <sbb-ref id="N65627">
+      <description id="N65629"/>
+      <sbb-name id="N65631">SecondExampleAnnotatedSbb</sbb-name>
+      <sbb-vendor id="N65634">ISV1</sbb-vendor>
+      <sbb-version id="N65637">1.0</sbb-version>
+      <sbb-alias id="N65640">SecondSbb</sbb-alias>
+    </sbb-ref>
+    <sbb-classes id="N65644">
+      <sbb-abstract-class id="N65646">
+        <sbb-abstract-class-name id="N65648">mobi.mofokom.javax.slee.annotations.examples.sbb.CMPSbb1</sbb-abstract-class-name>
+        <cmp-field id="N65651">
+          <cmp-field-name id="N65653">timer</cmp-field-name>
+        </cmp-field>
+      </sbb-abstract-class>
+      <sbb-local-interface isolate-security-permissions="False" id="N65658">
+        <sbb-local-interface-name id="N65661">org.mobicents.slee.annotations.examples.sbb.SimpleExampleSbbLocalObject</sbb-local-interface-name>
+      </sbb-local-interface>
+    </sbb-classes>
+  </sbb>
+  <sbb id="N65667">
+    <description id="N65670"/>
+    <sbb-name id="N65672">SimpleExampleAnnotatedSbb</sbb-name>
+    <sbb-vendor id="N65675">ISV1</sbb-vendor>
+    <sbb-version id="N65678">1.0</sbb-version>
+    <sbb-alias id="N65681">SimpleSbb</sbb-alias>
+    <sbb-classes id="N65684">
+      <sbb-abstract-class id="N65686">
+        <sbb-abstract-class-name id="N65688">mobi.mofokom.javax.slee.test.BuiltInEventsSbb</sbb-abstract-class-name>
+      </sbb-abstract-class>
+      <sbb-local-interface isolate-security-permissions="False" id="N65692">
+        <sbb-local-interface-name id="N65695">org.mobicents.slee.annotations.examples.sbb.SimpleExampleSbbLocalObject</sbb-local-interface-name>
+      </sbb-local-interface>
+    </sbb-classes>
+    <event event-direction="Receive" mask-on-attach="False" initial-event="True" last-in-transaction="False" id="N65700">
+      <event-name id="N65706">ServiceStartedEvent</event-name>
+      <event-type-ref id="N65709">
+        <event-type-name id="N65711">javax.slee.serviceactivity.ServiceStartedEvent</event-type-name>
+        <event-type-vendor id="N65714">javax.slee</event-type-vendor>
+        <event-type-version id="N65717">1.1</event-type-version>
+      </event-type-ref>
+      <initial-event-select variable="ActivityContext" id="N65721"/>
+    </event>
+  </sbb>
+  <sbb id="N65726">
+    <description id="N65729"/>
+    <sbb-name id="N65731">AbstractAlarmSbb</sbb-name>
+    <sbb-vendor id="N65734">ISV1</sbb-vendor>
+    <sbb-version id="N65737">1.0</sbb-version>
+    <sbb-alias id="N65740">SimpleSbb</sbb-alias>
+    <sbb-classes id="N65743">
+      <sbb-abstract-class id="N65745">
+        <sbb-abstract-class-name id="N65747">mobi.mofokom.javax.slee.annotations.examples.sbb.AbstractAlarmSbb</sbb-abstract-class-name>
+      </sbb-abstract-class>
+    </sbb-classes>
+  </sbb>
+</sbb-jar>

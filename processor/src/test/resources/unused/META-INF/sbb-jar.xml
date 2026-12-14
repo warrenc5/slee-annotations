@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE sbb-jar PUBLIC "-//Sun Microsystems, Inc.//DTD JAIN SLEE SBB 1.1//EN" "http://java.sun.com/dtd/slee-sbb-jar_1_1.dtd">
+<sbb-jar id="N65537">
+  <description id="N65540">SBB Definitions Auto-Generated Fri Dec 15 02:42:09 AEDT 2023</description>
+  <sbb id="N67689">
+    <description id="N65546"/>
+    <sbb-name id="N65548">CompleteExampleAnnotatedSbb</sbb-name>
+    <sbb-vendor id="N65551">ISV1</sbb-vendor>
+    <sbb-version id="N65554">1.0</sbb-version>
+    <library-ref id="N65557">
+      <description id="N65559"/>
+      <library-name id="N65561">ExampleLibrary</library-name>
+      <library-vendor id="N65564">ISV1</library-vendor>
+      <library-version id="N65567">1.0</library-version>
+    </library-ref>
+    <sbb-ref id="N65571">
+      <description id="N65573"/>
+      <sbb-name id="N65575">SimpleExampleAnnotatedSbb</sbb-name>
+      <sbb-vendor id="N65578">ISV1</sbb-vendor>
+      <sbb-version id="N65581">1.0</sbb-version>
+      <sbb-alias id="N65584">SimpleSbb</sbb-alias>
+    </sbb-ref>
+    <profile-spec-ref id="N65588">
+      <description id="N65590"/>
+      <profile-spec-name id="N65592">CompleteExampleAnnotatedProfile</profile-spec-name>
+      <profile-spec-vendor id="N65595">ISV1</profile-spec-vendor>
+      <profile-spec-version id="N65598">1.0</profile-spec-version>
+      <profile-spec-alias id="N65601">profileSpec</profile-spec-alias>
+    </profile-spec-ref>
+    <sbb-classes id="N65605">
+      <sbb-abstract-class reentrant="True" id="N65607">
+        <sbb-abstract-class-name id="N65610">org.mobicents.slee.annotations.examples.sbb.CompleteExampleAnnotatedSbb</sbb-abstract-class-name>
+        <cmp-field id="N65613">
+          <cmp-field-name id="N65615">anotherCMPField</cmp-field-name>
+        </cmp-field>
+        <cmp-field id="N65619">
+          <cmp-field-name id="N65621">cMPField</cmp-field-name>
+        </cmp-field>
+        <get-child-relation-method id="N65625">
+          <description id="N65627"/>
+          <sbb-alias-ref id="N65629">SimpleSbb</sbb-alias-ref>
+          <get-child-relation-method-name id="N65632">
+                                        getAnotherChildRelation
+                                    </get-child-relation-method-name>
+          <default-priority id="N65635">0</default-priority>
+        </get-child-relation-method>
+        <get-child-relation-method id="N65639">
+          <description id="N65641"/>
+          <sbb-alias-ref id="N65643">SimpleSbb</sbb-alias-ref>
+          <get-child-relation-method-name id="N65646">getChildRelation</get-child-relation-method-name>
+          <default-priority id="N65649">0</default-priority>
+        </get-child-relation-method>
+        <get-child-relation-method id="N65653">
+          <description id="N65655"/>
+          <sbb-alias-ref id="N65657">SimpleSbb</sbb-alias-ref>
+          <get-child-relation-method-name id="N65660">
+                                        getExampleChildRelation
+                                    </get-child-relation-method-name>
+          <default-priority id="N65663">0</default-priority>
+        </get-child-relation-method>
+        <get-profile-cmp-method id="N65667">
+          <description id="N65669"/>
+          <profile-spec-alias-ref id="N65671">profileSpec</profile-spec-alias-ref>
+          <get-profile-cmp-method-name id="N65674">getExampleProfile</get-profile-cmp-method-name>
+        </get-profile-cmp-method>
+      </sbb-abstract-class>
+      <sbb-local-interface isolate-security-permissions="False" id="N65679">
+        <sbb-local-interface-name id="N65682">org.mobicents.slee.annotations.examples.sbb.ExampleSbbLocalObject</sbb-local-interface-name>
+      </sbb-local-interface>
+      <sbb-activity-context-interface id="N65686">
+        <sbb-activity-context-interface-name id="N65688">org.mobicents.slee.annotations.examples.sbb.ExampleSbbActivityContextInterface</sbb-activity-context-interface-name>
+      </sbb-activity-context-interface>
+      <sbb-usage-parameters-interface id="N65692">
+        <sbb-usage-parameters-interface-name id="N65694">org.mobicents.slee.annotations.examples.ExampleUsageParametersInterface</sbb-usage-parameters-interface-name>
+        <usage-parameter name="wastedTime" notifications-enabled="True" id="N65697"/>
+        <usage-parameter name="x" notifications-enabled="True" id="N65701"/>
+      </sbb-usage-parameters-interface>
+    </sbb-classes>
+    <event event-direction="Fire" id="N65707">
+      <event-name id="N65710">SecondExampleEvent</event-name>
+      <event-type-ref id="N65713">
+        <event-type-name id="N65715">ExampleSecondEvent</event-type-name>
+        <event-type-vendor id="N65718">javax.slee</event-type-vendor>
+        <event-type-version id="N65721">1.0</event-type-version>
+      </event-type-ref>
+    </event>
+    <event event-direction="Fire" id="N65726">
+      <event-name id="N65729">ExampleEvent</event-name>
+      <event-type-ref id="N65732">
+        <event-type-name id="N65734">ExampleEvent</event-type-name>
+        <event-type-vendor id="N65737">javax.slee</event-type-vendor>
+        <event-type-version id="N65740">1.0</event-type-version>
+      </event-type-ref>
+    </event>
+    <event event-direction="Receive" mask-on-attach="False" initial-event="True" last-in-transaction="True" id="N65745">
+      <event-name id="N65751">ExampleEvent</event-name>
+      <event-type-ref id="N65754">
+        <event-type-name id="N65756">ExampleEvent</event-type-name>
+        <event-type-vendor id="N65759">javax.slee</event-type-vendor>
+        <event-type-version id="N65762">1.0</event-type-version>
+      </event-type-ref>
+      <initial-event-select variable="ActivityContext" id="N65766"/>
+    </event>
+    <event event-direction="Receive" mask-on-attach="False" initial-event="False" last-in-transaction="False" id="N65770">
+      <event-name id="N65776">TimerEvent</event-name>
+      <event-type-ref id="N65779">
+        <event-type-name id="N65781">javax.slee.facilities.TimerEvent</event-type-name>
+        <event-type-vendor id="N65784">javax.slee</event-type-vendor>
+        <event-type-version id="N65787">1.0</event-type-version>
+      </event-type-ref>
+      <initial-event-select variable="ActivityContext" id="N65791"/>
+    </event>
+    <event event-direction="Receive" mask-on-attach="False" initial-event="True" last-in-transaction="False" id="N65795">
+      <event-name id="N65801">ServiceStartedEvent</event-name>
+      <event-type-ref id="N65804">
+        <event-type-name id="N65806">javax.slee.serviceactivity.ServiceStartedEvent</event-type-name>
+        <event-type-vendor id="N65809">javax.slee</event-type-vendor>
+        <event-type-version id="N65812">1.1</event-type-version>
+      </event-type-ref>
+      <initial-event-select variable="ActivityContext" id="N65816"/>
+    </event>
+    <env-entry id="N65820">
+      <description id="N65822"/>
+      <env-entry-name id="N65824">envEntry</env-entry-name>
+      <env-entry-type id="N65827">java.lang.String</env-entry-type>
+      <env-entry-value id="N65830"/>
+    </env-entry>
+    <env-entry id="N65833">
+      <description id="N65835"/>
+      <env-entry-name id="N65837">anotherEnvEntry</env-entry-name>
+      <env-entry-type id="N65840">java.lang.Integer</env-entry-type>
+      <env-entry-value id="N65843">99</env-entry-value>
+    </env-entry>
+    <env-entry id="N65847">
+      <description id="N65849"/>
+      <env-entry-name id="N65851">someOtherEnvEntry</env-entry-name>
+      <env-entry-type id="N65854">java.lang.Integer</env-entry-type>
+      <env-entry-value id="N65857">99</env-entry-value>
+    </env-entry>
+    <resource-adaptor-type-binding id="N65861">
+      <description id="N65863"/>
+      <resource-adaptor-type-ref id="N65865">
+        <resource-adaptor-type-name id="N65867">ExampleAnnotatedResourceAdaptorType</resource-adaptor-type-name>
+        <resource-adaptor-type-vendor id="N65870">ISV1</resource-adaptor-type-vendor>
+        <resource-adaptor-type-version id="N65873">1.0</resource-adaptor-type-version>
+      </resource-adaptor-type-ref>
+      <activity-context-interface-factory-name id="N65877">slee/resources/http/activitycontextinterfacefactory</activity-context-interface-factory-name>
+      <resource-adaptor-entity-binding id="N65880">
+        <resource-adaptor-object-name id="N65882"/>
+        <resource-adaptor-entity-link id="N65884">ExampleAnnotatedResourceAdaptor Entity Link</resource-adaptor-entity-link>
+      </resource-adaptor-entity-binding>
+    </resource-adaptor-type-binding>
+  </sbb>
+  <sbb id="N65890">
+    <description id="N65893"/>
+    <sbb-name id="N65895">SimpleExampleAnnotatedSbb</sbb-name>
+    <sbb-vendor id="N65898">ISV1</sbb-vendor>
+    <sbb-version id="N65901">1.0</sbb-version>
+    <sbb-alias id="N65904">SimpleSbb</sbb-alias>
+    <sbb-classes id="N65907">
+      <sbb-abstract-class id="N65909">
+        <sbb-abstract-class-name id="N65911">org.mobicents.slee.annotations.examples.sbb.SimpleExampleAnnotatedSbb</sbb-abstract-class-name>
+        <cmp-field id="N65914">
+          <cmp-field-name id="N65916">startTime</cmp-field-name>
+        </cmp-field>
+      </sbb-abstract-class>
+      <sbb-local-interface isolate-security-permissions="False" id="N65921">
+        <sbb-local-interface-name id="N65924">org.mobicents.slee.annotations.examples.sbb.SimpleExampleSbbLocalObject</sbb-local-interface-name>
+      </sbb-local-interface>
+    </sbb-classes>
+    <event event-direction="Receive" mask-on-attach="False" initial-event="False" last-in-transaction="False" id="N65929">
+      <event-name id="N65935">TimerEvent</event-name>
+      <event-type-ref id="N65938">
+        <event-type-name id="N65940">javax.slee.facilities.TimerEvent</event-type-name>
+        <event-type-vendor id="N65943">javax.slee</event-type-vendor>
+        <event-type-version id="N65946">1.0</event-type-version>
+      </event-type-ref>
+      <initial-event-select variable="ActivityContext" id="N65950"/>
+    </event>
+    <event event-direction="Receive" mask-on-attach="False" initial-event="True" last-in-transaction="False" id="N65954">
+      <event-name id="N65960">ServiceStartedEvent</event-name>
+      <event-type-ref id="N65963">
+        <event-type-name id="N65965">javax.slee.serviceactivity.ServiceStartedEvent</event-type-name>
+        <event-type-vendor id="N65968">javax.slee</event-type-vendor>
+        <event-type-version id="N65971">1.1</event-type-version>
+      </event-type-ref>
+      <initial-event-select variable="ActivityContext" id="N65975"/>
+    </event>
+  </sbb>
+  <security-permissions id="N65980">
+    <description id="N65982"/>
+    <security-permission-spec id="N65984">grant { permission java.security.AllPermission ; };</security-permission-spec>
+  </security-permissions>
+</sbb-jar>

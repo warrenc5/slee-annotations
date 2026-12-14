@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE profile-spec-jar PUBLIC "-//Sun Microsystems, Inc.//DTD JAIN SLEE Profile Specification 1.1//EN" "http://java.sun.com/dtd/slee-profile-spec-jar_1_1.dtd">
+<profile-spec-jar id="N65537">
+  <description id="N65540">Profile Spec Definitions Auto-Generated Fri Dec 15 02:42:09 AEDT 2023</description>
+  <profile-spec id="N65543" profile-read-only="True">
+    <description id="N65547"/>
+    <profile-spec-name id="N65549">CompleteExampleAnnotatedProfile</profile-spec-name>
+    <profile-spec-vendor id="N65552">ISV1</profile-spec-vendor>
+    <profile-spec-version id="N65555">1.0</profile-spec-version>
+    <library-ref id="N65558">
+      <description id="N65560"/>
+      <library-name id="N65562">ExampleLibrary</library-name>
+      <library-vendor id="N65565">ISV1</library-vendor>
+      <library-version id="N65568">1.0</library-version>
+    </library-ref>
+    <collator strength="Identical" decomposition="Full" id="N65572">
+      <description id="N65576"/>
+      <collator-alias id="N65578">oneCollator</collator-alias>
+      <locale-language id="N65581">en</locale-language>
+    </collator>
+    <profile-classes id="N65585">
+      <profile-cmp-interface id="N65587">
+        <profile-cmp-interface-name id="N65589">org.mobicents.slee.annotations.examples.profile.ExampleProfileCMPInterface</profile-cmp-interface-name>
+        <cmp-field unique="False" id="N65592">
+          <cmp-field-name id="N65595">another1</cmp-field-name>
+        </cmp-field>
+        <cmp-field unique="False" id="N65599">
+          <cmp-field-name id="N65602">x</cmp-field-name>
+        </cmp-field>
+      </profile-cmp-interface>
+      <profile-local-interface isolate-security-permissions="False" id="N65607">
+        <profile-local-interface-name id="N65610">org.mobicents.slee.annotations.examples.profile.ExampleProfileLocalInterface</profile-local-interface-name>
+      </profile-local-interface>
+      <profile-management-interface id="N65614">
+        <profile-management-interface-name id="N65616">org.mobicents.slee.annotations.examples.profile.ExampleProfileManagementInterface</profile-management-interface-name>
+      </profile-management-interface>
+      <profile-abstract-class reentrant="True" id="N65620">
+        <profile-abstract-class-name id="N65623">org.mobicents.slee.annotations.examples.profile.CompleteExampleAnnotatedProfile</profile-abstract-class-name>
+      </profile-abstract-class>
+      <profile-table-interface id="N65627">
+        <profile-table-interface-name id="N65629">org.mobicents.slee.annotations.examples.profile.ExampleProfileTableInterface</profile-table-interface-name>
+      </profile-table-interface>
+      <profile-usage-parameters-interface id="N65633">
+        <profile-usage-parameters-interface-name id="N65635">org.mobicents.slee.annotations.examples.ExampleUsageParametersInterface</profile-usage-parameters-interface-name>
+        <usage-parameter name="wastedTime" notifications-enabled="True" id="N65638"/>
+        <usage-parameter name="x" notifications-enabled="True" id="N65642"/>
+      </profile-usage-parameters-interface>
+    </profile-classes>
+    <query name="testThis" id="N65648">
+      <query-parameter name="something" type="java.lang.String" id="N65651"/>
+      <query-parameter name="anotherParameter" type="int" id="N65655"/>
+      <compare attribute-name="x" op="less-than" value="0" id="N65659"/>
+    </query>
+    <profile-hints single-profile="True" id="N65665"/>
+  </profile-spec>
+  <profile-spec id="N65669" profile-read-only="False">
+    <description id="N65673"/>
+    <profile-spec-name id="N65675">SimpleExampleProfile</profile-spec-name>
+    <profile-spec-vendor id="N65678">ISV1</profile-spec-vendor>
+    <profile-spec-version id="N65681">1.0</profile-spec-version>
+    <profile-classes id="N65684">
+      <profile-cmp-interface id="N65686">
+        <profile-cmp-interface-name id="N65688">org.mobicents.slee.annotations.examples.profile.SimpleExampleProfileCMPInterface</profile-cmp-interface-name>
+        <cmp-field unique="False" id="N65691">
+          <cmp-field-name id="N65694">w</cmp-field-name>
+        </cmp-field>
+      </profile-cmp-interface>
+    </profile-classes>
+    <profile-hints single-profile="False" id="N65700"/>
+  </profile-spec>
+  <security-permissions id="N65704">
+    <description id="N65706"/>
+    <security-permission-spec id="N65708">grant { permission java.security.AllPermission ; };</security-permission-spec>
+  </security-permissions>
+</profile-spec-jar>

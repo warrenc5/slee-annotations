@@ -6,6 +6,24 @@ In this technical article I will show you how to use the annotations and compile
 
 Later I will show you how to use the AspectJ compiler to modify your compiled classes to get member field injection of contexts, jndi, env entries, config properties, child relations and annotation based alarm raising and clearing and transaction rolback.
 
+## Processor architecture
+
+The annotation processor (`processor` module) processes annotations in two steps:
+
+1. **annotations -> xml** - `SleeAnnotationProcessor` walks the annotated elements, building an in-memory DOM of the SLEE deployment descriptor information (`annotations.xml`)
+2. **xml + xslt -> aspect .aj files** - the DOM is transformed via the bundled aj xslt templates to generate the AspectJ aspects and META-INF deployment descriptors
+
+The processing logic is split across cohesive top level classes:
+
+- `SleeAnnotationProcessor` - the `javax.annotation.processing.Processor` entry point, orchestrating the pipeline
+- `AnnotationSupport` - annotation name constants and annotation mirror -> DOM node building (`createNode`, EnvEntry/CMPField/ProfileSpec/StaticQuery processing, usage parameters)
+- `BaseTypeResolver` - resolves the annotated element's base type for joinpoint generation
+- `DescriptorSupport` - processes pre-existing META-INF SLEE descriptors found on the classpath, mapping DTD system ids to the bundled xslt templates
+- `CaseUtility` - string case helpers (camel case, kebab case, sentence case)
+- `aspect` package - `JoinpointSynthesizer` (missing interfaces/methods joinpoints), `OutputProcessor` (transform output and aspect splitting), `DescriptorGenerator` (deployment descriptor xml generation)
+- `visitor` package - `javax.lang.model` element visitors used to inspect annotated types
+- `xml` package - `XmlSupport`, `TransformerSupport`, catalog resolver, sax error handling and DOM helpers
+
 First step is to add the correct dependencies and plugins to your maven project and configure your container.
 
  

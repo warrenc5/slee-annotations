@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE event-jar PUBLIC "-//Sun Microsystems, Inc.//DTD JAIN SLEE Event 1.1//EN" "http://java.sun.com/dtd/slee-event-jar_1_1.dtd">
+<event-jar id="N65537">
+  <description id="N65540">Event Definitions Auto-Generated Fri Dec 15 02:42:09 AEDT 2023</description>
+  <event-definition id="N65543">
+    <description id="N65546"/>
+    <event-type-name id="N65548">ExampleEvent</event-type-name>
+    <event-type-vendor id="N65551">javax.slee</event-type-vendor>
+    <event-type-version id="N65554">1.0</event-type-version>
+    <event-class-name id="N65557">org.mobicents.slee.annotations.examples.event.ExampleEvent</event-class-name>
+  </event-definition>
+  <event-definition id="N65561">
+    <description id="N65564"/>
+    <event-type-name id="N65566">ExampleSecondEvent</event-type-name>
+    <event-type-vendor id="N65569">javax.slee</event-type-vendor>
+    <event-type-version id="N65572">1.0</event-type-version>
+    <event-class-name id="N65575">org.mobicents.slee.annotations.examples.event.ExampleSecondEvent</event-class-name>
+  </event-definition>
+</event-jar>
