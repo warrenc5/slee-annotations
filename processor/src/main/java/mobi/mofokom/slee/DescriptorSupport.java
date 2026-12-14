@@ -190,7 +190,7 @@ public class DescriptorSupport {
           .collect(toList());
 
         if (resources.isEmpty()) {
-            SleeAnnotationProcessor.log.warning("no " + s + " files found on classpath.");
+            SleeAnnotationProcessor.log.info("no " + s + " files found on classpath.");
             return;
         } else {
             SleeAnnotationProcessor.log.info(resources.toString());

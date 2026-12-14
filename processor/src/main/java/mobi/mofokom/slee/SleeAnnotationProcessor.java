@@ -96,7 +96,7 @@ import org.xml.sax.*;
  * @author wozza
  */
 @SupportedSourceVersion(SourceVersion.RELEASE_6)
-@SupportedOptions({"transformerFactoryClass", "nofail", "nobinary", "annGen", "quiet"})
+@SupportedOptions({"transformerFactoryClass", "nofail", "nobinary", "annGen", "quiet", "cache"})
 @SupportedAnnotationTypes(
   {
       "javax.annotation.Resource",
@@ -200,6 +200,8 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
     private List<Name> roots;
     private boolean claimed;
     private boolean mixedMode = true;
+    /** content-hash cache of generated aspects; disabled decisions when -Acache=false */
+    private GeneratorCache generatorCache;
 
     public SleeAnnotationProcessor()
       throws IOException, CatalogException, ParserConfigurationException, ParserConfigurationException {
@@ -237,16 +239,49 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
           || Boolean.getBoolean("quiet")) {
             // -Aquiet (or -Dquiet=true): only warnings and errors are logged;
             // -Aquiet=false keeps the default logging
-            log.setLevel(Level.WARNING);
+            quietLogging();
         }
         if (options.containsKey("mixed")) {
             this.mixedMode = Boolean.valueOf(options.get("mixed"));
+        }
+        final String cacheOption = options.get("cache");
+        final String cacheProperty = System.getProperty("cache");
+        final boolean cacheDisabled =
+          (cacheOption != null && "false".equalsIgnoreCase(cacheOption))
+          || (cacheProperty != null && "false".equalsIgnoreCase(cacheProperty));
+        generatorCache = GeneratorCache.builder()
+          .filer(getFiler(), GeneratorCache.INDEX_NAME)
+          .toolchain(toolchainFingerprint())
+          .build();
+        if (cacheDisabled) {
+            // -Acache=false (or -Dcache=false): keep the index file up
+            // to date, but regenerate everything every build
+            generatorCache.disable();
+            log.info("cache disabled by option - all aspects regenerate every build");
         }
         log.info(
           this.getClass().getName()
           + " processing options: "
           + options.keySet().toString()
         );
+    }
+
+    /**
+     * Quiesce all java.util.logging output: the root logger and its
+     * handlers, plus every logger already configured (e.g. by
+     * logging.properties). Loggers created later inherit WARNING from
+     * the root logger, so this covers the whole JVM-wide JUL tree.
+     */
+    static void quietLogging() {
+        final Logger root = Logger.getLogger("");
+        root.setLevel(Level.WARNING);
+        for (final java.util.logging.Handler handler : root.getHandlers()) {
+            handler.setLevel(Level.WARNING);
+        }
+        final LogManager lm = LogManager.getLogManager();
+        for (final String name : lm.getLoggerNames()) {
+            lm.getLogger(name).setLevel(Level.WARNING);
+        }
     }
 
     @Override
@@ -304,6 +339,19 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
       Set<? extends TypeElement> annotations,
       RoundEnvironment roundEnv
     ) throws Exception {
+        // the cache-derived set is the authority for the aspect gating
+        // in doSplitAspects; every fqn when the cache is disabled
+        generatorCache.syncChanged();
+        if (generatorCache.canSkipGeneration()) {
+            // every annotated source is byte-identical to the cached
+            // fingerprint - the existing .aj aspects still match
+            log.info(
+              "no annotated sources changed since the last generation - skipping ("
+              + generatorCache.size()
+              + " cached, -Acache=false to force)"
+            );
+            return true;
+        }
         if (!transformAnnotationsXml()) {
             return false;
         }
@@ -320,7 +368,91 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
                 runAjcCompiler();
             }
          **/
+        // only persist the cache after a successful generation run
+        generatorCache.commit();
         return true;
+    }
+
+    /**
+     * Fingerprint of the generation toolchain: the sha256 of the
+     * processor jar bytes (when available) plus the sorted processor
+     * options, excluding "quiet" which only affects logging. A
+     * mismatch discards the cache so everything regenerates.
+     */
+    private String toolchainFingerprint() {
+        final StringBuilder sb = new StringBuilder();
+        try {
+            final URL location = getClass()
+              .getProtectionDomain()
+              .getCodeSource()
+              .getLocation();
+            final Path p = Paths.get(location.toURI());
+            if (Files.isRegularFile(p)) {
+                sb.append(GeneratorCache.sha256Hex(Files.readAllBytes(p)));
+            } else {
+                sb.append(location);
+            }
+        } catch (Exception ex) {
+            sb.append(getClass().getProtectionDomain().getCodeSource().getLocation());
+        }
+        if (options != null) {
+            options.keySet()
+              .stream()
+              .filter(k -> !"quiet".equals(k))
+              .sorted()
+              .forEach(k -> sb.append('\n').append(k).append('=').append(options.get(k)));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Tracks the content fingerprint of the source file holding an
+     * annotated element, recording it as changed when the hash differs
+     * from the index or the source cannot be read. Elements compiled
+     * from classes only (no source file) are never recorded.
+     */
+    private void trackSourceHash(Element e2) {
+        if (generatorCache == null) {
+            return;
+        }
+        // class-level annotations sit directly on the TypeElement;
+        // member annotations are owned by their enclosing class
+        final Element owner = e2 instanceof TypeElement
+          ? e2
+          : e2.getEnclosingElement();
+        if (!(owner instanceof TypeElement)) {
+            return;
+        }
+        final String fqn = ((TypeElement) owner).getQualifiedName().toString();
+        if (generatorCache.getAnnotatedHashes().containsKey(fqn)) {
+            // already fingerprinted for this build
+            return;
+        }
+        String hash = null;
+        long size = 0;
+        long mtime = 0;
+        try {
+            final FileObject source = processingEnv
+              .getElementUtils()
+              .getFileObjectOf(owner);
+            if (source != null) {
+                final Path src = Paths.get(source.toUri());
+                if (Files.isRegularFile(src)) {
+                    size = Files.size(src);
+                    mtime = Files.getLastModifiedTime(src).toMillis();
+                    if (generatorCache.unchanged(fqn, size, mtime)) {
+                        // size + mtime match the index - trust it, skip reading
+                        hash = generatorCache.storedHash(fqn);
+                    } else {
+                        hash = GeneratorCache.sha256Hex(Files.readAllBytes(src));
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.fine("could not fingerprint source of " + fqn + ": " + ex);
+            hash = null;
+        }
+        generatorCache.track(fqn, hash, size, mtime);
     }
 
     /**
@@ -447,6 +579,7 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
               e
             );
             for (Element e2 : elements) {
+                trackSourceHash(e2);
                 if (processed(e2)) {
                     continue;
                 }
@@ -504,6 +637,21 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
 
     public Map<String, String> getOptions() {
         return options;
+    }
+
+    /** the generation cache - its decisions force full regen when -Acache=false */
+    public GeneratorCache getGeneratorCache() {
+        return generatorCache;
+    }
+
+    /** fqns of annotated classes whose sources changed since the last generation */
+    public Set<String> getChangedFqns() {
+        return generatorCache.getChangedFqns();
+    }
+
+    /** fqn of every annotated owner class -> source content hash (values may be null) */
+    public Map<String, String> getAnnotatedHashes() {
+        return generatorCache.getAnnotatedHashes();
     }
 
     public boolean processOutput(

@@ -44,6 +44,7 @@ import javax.xml.transform.TransformerException;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamSource;
 
+import mobi.mofokom.slee.GeneratorCache;
 import mobi.mofokom.slee.SleeAnnotationProcessor;
 import mobi.mofokom.slee.xml.XmlSupport;
 import org.w3c.dom.Document;
@@ -308,6 +309,14 @@ public class OutputProcessor {
                 if (writer != null) {
                     writer.flush();
                     writer.close();
+                    writer = null;
+                }
+
+                if (skipCachedAspect(matcher)) {
+                    // the aspect on disk already matches this source -
+                    // leave it untouched (mtime preserved); the following
+                    // content lines are dropped until the next marker
+                    continue;
                 }
 
                 FileObject outResource = processor.getFiler()
@@ -326,6 +335,7 @@ public class OutputProcessor {
                   + " to "
                   + outResource.toUri()
                 );
+                recordAspectPath(matcher, outResource);
                 aspects.add(outResource.toUri());
                 writer = new BufferedWriter(outResource.openWriter());
             } else if (writer != null) {
@@ -340,6 +350,48 @@ public class OutputProcessor {
         if (writer != null) {
             writer.flush();
             writer.close();
+        }
+    }
+
+    /**
+     * The fqn the aspect marker {@code file:<pkg>/<Simple>$Slee...
+     * .aj} refers to: the marker package plus the simple name before
+     * the first {@code $}. Empty package means the default package.
+     */
+    private static String derivedFqn(Matcher matcher) {
+        final String pkg = matcher.group(1);
+        final String file = matcher.group(2);
+        final int dollar = file.indexOf('$');
+        final String simple = dollar == -1 ? file : file.substring(0, dollar);
+        return pkg.isEmpty() ? simple : pkg + "." + simple;
+    }
+
+    /**
+     * true when the generation cache is enabled, the derived fqn is a
+     * known annotated class and its source is unchanged - the aspect
+     * file on disk still matches and must not be rewritten.
+     * Unknown derived fqns fail open and are always rewritten.
+     */
+    private boolean skipCachedAspect(Matcher matcher) {
+        final String fqn = derivedFqn(matcher);
+        if (!processor.getAnnotatedHashes().containsKey(fqn)) {
+            return false;
+        }
+        final boolean skip = !processor.getChangedFqns().contains(fqn);
+        if (skip) {
+            SleeAnnotationProcessor.log.fine(
+              "cached aspect unchanged, skipping rewrite: " + fqn
+            );
+        }
+        return skip;
+    }
+
+    /** remember where the written aspect lives so it can be pruned */
+    private void recordAspectPath(Matcher matcher, FileObject outResource) {
+        final String fqn = derivedFqn(matcher);
+        if (processor.getAnnotatedHashes().containsKey(fqn)) {
+            // store a plain filesystem path - prune() re-reads it directly
+            processor.getGeneratorCache().recordPath(fqn, java.nio.file.Paths.get(outResource.toUri()).toString());
         }
     }
 

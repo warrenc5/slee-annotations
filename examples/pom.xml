@@ -22,7 +22,8 @@
         <maven.compiler.source>8</maven.compiler.source>
         <maven.compiler.target>8</maven.compiler.target>
         <slee.annotation.use-stylesheet-file>true</slee.annotation.use-stylesheet-file>
-        <slee.annotation.quiet>true</slee.annotation.quiet>
+        <slee.annotation.quiet>false</slee.annotation.quiet>
+        <slee.annotation.cache>true</slee.annotation.cache>
         <version.aspectjrt>1.9.21.M1</version.aspectjrt>
         <!--
                 <aspectj-library>nick</aspectj-library>
@@ -319,6 +320,7 @@
                                 <arg>-Adebug</arg>
                                 <arg>-Anofail</arg>
                                 <arg>-Aquiet=${slee.annotation.quiet}</arg>
+                                <arg>-Acache=${slee.annotation.cache}</arg>
                             </compilerArgs>
                             <useIncrementalCompilation>false</useIncrementalCompilation>
                         </configuration>
@@ -356,6 +358,7 @@
                                 <arg>-Adebug</arg>
                                 <arg>-Anofail</arg>
                                 <arg>-Aquiet=${slee.annotation.quiet}</arg>
+                                <arg>-Acache=${slee.annotation.cache}</arg>
                             </additionalCompilerArgs>
                             <!-- aspectDirectory removed: default src/main/aspect -->
                         </configuration>
@@ -431,6 +434,7 @@
                                 <arg>-Adebug</arg>
                                 <arg>-Anofail</arg>
                                 <arg>-Aquiet=${slee.annotation.quiet}</arg>
+                                <arg>-Acache=${slee.annotation.cache}</arg>
                             </additionalCompilerArgs>
                             <XterminateAfterCompilation>false</XterminateAfterCompilation>
                             <!-- aspectDirectory removed: default src/main/aspect -->
