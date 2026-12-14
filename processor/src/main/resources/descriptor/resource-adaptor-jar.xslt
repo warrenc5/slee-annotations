@@ -3,7 +3,8 @@
 
     <xsl:output method="xml" indent="yes" doctype-public="-//Sun Microsystems, Inc.//DTD JAIN SLEE Resource Adaptor 1.1//EN" doctype-system="http://java.sun.com/dtd/slee-resource-adaptor-jar_1_1.dtd" xalan:indent-amount="2" xmlns:xalan="http://xml.apache.org/xalan" />
 
-    <xsl:import href="resource:common.xslt"/>
+    <xsl:import href="resource:descriptor/common.xslt"/>
+    <xsl:include href="resource:common/common-slee-types.xslt"/>
 
     <xsl:key name="usageKey" match="/process/element[@kind='METHOD']/annotation[@name='mobi.mofokom.javax.slee.annotation.UsageParameter']" use="concat(@processed-value,../@enclosing)"/>
     

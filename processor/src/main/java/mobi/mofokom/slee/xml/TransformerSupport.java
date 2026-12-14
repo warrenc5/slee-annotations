@@ -25,7 +25,6 @@ public class TransformerSupport {
     private final SleeAnnotationProcessor processor;
     private final XmlSupport xmlSupport;
 
-    private boolean binary;
     private TransformerFactory tf;
 
     public TransformerSupport(
@@ -71,10 +70,14 @@ public class TransformerSupport {
     ) throws TransformerException {
         Transformer transform = null;
         Templates template = null;
+        boolean binary = false;
 
-        String binaryTranslet = transformFile
+        // strip any directory prefix - translet class names have no path
+        String simpleName
+          = transformFile.substring(transformFile.lastIndexOf('/') + 1);
+        String binaryTranslet = simpleName
           .replace('-', '_')
-          .substring(0, transformFile.length() - 5);
+          .substring(0, simpleName.length() - 5);
 
         if (Boolean.valueOf(processor.getOptions().get("nobinary"))) {
             SleeAnnotationProcessor.log.warning(
@@ -103,28 +106,33 @@ public class TransformerSupport {
         }
 
         try {
-            if (transformFile == null) {
-                transform = tf.newTransformer();
-            } else if (binary) {
+            if (transformFile != null && binary) {
                 try {
-                    tf.setAttribute("use-classpath", Boolean.TRUE);
+                    // the factory attributes below are read by
+                    // tf.newTemplates(null) - serialise the configure
+                    // and template creation so concurrent transforms
+                    // cannot pick up each other's translet-name
+                    synchronized (this) {
+                        tf.setAttribute("use-classpath", Boolean.TRUE);
+
+                        tf.setAttribute("translet-name", binaryTranslet);
+                        tf.setAttribute(
+                          "package-name",
+                          SleeAnnotationProcessor.class.getPackage().getName()
+                          + ".translet"
+                        );
+
+                        template = tf.newTemplates(null);
+                    }
                 } catch (IllegalArgumentException x) {
                     binary = false;
                     SleeAnnotationProcessor.log.warning(x.getMessage());
                 }
-                transformFile = transformFile
-                  .replace('-', '_')
-                  .substring(0, transformFile.length() - 5);
-                tf.setAttribute("translet-name", transformFile);
-                tf.setAttribute(
-                  "package-name",
-                  SleeAnnotationProcessor.class.getPackage().getName()
-                  + ".translet"
-                );
+            }
 
-                template = tf.newTemplates(null);
+            if (binary) {
                 transform = template.newTransformer();
-            } else {
+            } else if (transformFile != null) {
                 InputStream transformStream = processor.getClass()
                   .getClassLoader()
                   .getResourceAsStream(transformFile);
@@ -133,6 +141,8 @@ public class TransformerSupport {
                   transformFile
                 );
                 transform = tf.newTransformer(streamSource);
+            } else {
+                transform = tf.newTransformer();
             }
 
             configureOutput(transform, publicId, systemId);
@@ -194,7 +204,7 @@ public class TransformerSupport {
         transform.setOutputProperty(OutputKeys.INDENT, "yes");
         transform.setOutputProperty(
           "{http://xml.apache.org/xalan}indent-amount",
-          "2"
+          System.getProperty("xalan.indent-amount", "2")
         );
         transform.setURIResolver(xmlSupport.getCatalogResolver());
     }

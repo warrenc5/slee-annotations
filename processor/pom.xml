@@ -225,15 +225,15 @@
                     <transformerFactoryClass>org.apache.xalan.xsltc.trax.TransformerFactoryImpl</transformerFactoryClass>
                     <stylesheets>
                         <stylesheet>src/main/resources/id.xslt</stylesheet>
-                        <stylesheet>src/main/resources/common.xslt</stylesheet>
-                        <stylesheet>src/main/resources/aspect.xslt</stylesheet>
+                        <stylesheet>src/main/resources/descriptor/common.xslt</stylesheet>
+                        <stylesheet>src/main/resources/aspect/aspect.xslt</stylesheet>
                         <stylesheet>src/main/resources/annotations.xslt</stylesheet>
-                        <stylesheet>src/main/resources/service.xslt</stylesheet>
-                        <stylesheet>src/main/resources/event-jar.xslt</stylesheet>
-                        <stylesheet>src/main/resources/sbb-jar.xslt</stylesheet>
-                        <stylesheet>src/main/resources/resource-adaptor-jar.xslt</stylesheet>
-                        <stylesheet>src/main/resources/resource-adaptor-type-jar.xslt</stylesheet>
-                        <stylesheet>src/main/resources/profile-spec-jar.xslt</stylesheet>
+                        <stylesheet>src/main/resources/descriptor/service.xslt</stylesheet>
+                        <stylesheet>src/main/resources/descriptor/event-jar.xslt</stylesheet>
+                        <stylesheet>src/main/resources/descriptor/sbb-jar.xslt</stylesheet>
+                        <stylesheet>src/main/resources/descriptor/resource-adaptor-jar.xslt</stylesheet>
+                        <stylesheet>src/main/resources/descriptor/resource-adaptor-type-jar.xslt</stylesheet>
+                        <stylesheet>src/main/resources/descriptor/profile-spec-jar.xslt</stylesheet>
                     </stylesheets>
                 </configuration>
             </plugin>

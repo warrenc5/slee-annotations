@@ -26,7 +26,6 @@ import javax.slee.SbbContext;
 import javax.slee.facilities.Tracer;
 import mobi.mofokom.javax.slee.annotation.Sbb;
 import mobi.mofokom.javax.slee.annotation.Service;
-import org.mobicents.slee.annotations.examples.sbb.SimpleExampleSbbLocalObject;
 
 /**
  * Simple example for an annotated Sbb, on service start fires a 1 sec timer and
@@ -65,4 +64,7 @@ public abstract class NoInterfaceSbb {
 
     public void accept(Object o){
     }
+
+    @Resource(name = "MyTracer")
+    public abstract Tracer getTracer();
 }

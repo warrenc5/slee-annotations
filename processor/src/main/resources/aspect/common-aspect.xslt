@@ -1,5 +1,12 @@
-<?xml version="1.0" ?>
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  common aspect templates.
+  Split out of aspect/aspect.xslt by tools/split-aspect.py; included
+  (once) by the master stylesheet aspect/aspect.xslt.
+-->
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+
+
 
     <xsl:output omit-xml-declaration="yes" method="text" indent="yes" />
 
@@ -13,11 +20,11 @@
 
     <xsl:param name="slee_debug" />
 
-    <xsl:template match="/process">
+    <xsl:template name="common-node" match="/process">
         <xsl:apply-templates select="element[@name and annotation[@package]]" mode="aspect" />
     </xsl:template>
 
-    <xsl:template match="element[@name and annotation[@package]]" mode="aspect">
+    <xsl:template name="common-aspect" match="element[@name and annotation[@package]]" mode="aspect">
         <xsl:variable name="name" select="@name" />
         <xsl:text>file:</xsl:text>
         <xsl:value-of select="annotation/@package" />/<xsl:value-of select="annotation/@simple-name" />
@@ -31,19 +38,19 @@
         </xsl:if>
 
         <xsl:text>
-            import javax.slee.facilities.ActivityContextNamingFacility;
-            import javax.slee.facilities.AlarmFacility;
+            import </xsl:text><xsl:value-of select="$TYPE_ACTIVITYCONTEXTNAMINGFACILITY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_ALARMFACILITY"/><xsl:text>;
             import javax.slee.facilities.AlarmLevel;
-            import javax.slee.facilities.TimerFacility;
-            import javax.slee.facilities.Tracer;
-            import javax.slee.nullactivity.NullActivityContextInterfaceFactory;
-            import javax.slee.nullactivity.NullActivityFactory;
-            import javax.slee.profile.ProfileFacility;
-            import javax.slee.profile.ProfileTableActivityContextInterfaceFactory;
-            import javax.slee.serviceactivity.ServiceActivityContextInterfaceFactory;
-            import javax.slee.serviceactivity.ServiceActivityFactory;
-            import javax.naming.Context;
-            import javax.naming.InitialContext;
+            import </xsl:text><xsl:value-of select="$TYPE_TIMERFACILITY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_TRACER"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_NULLACTIVITYCONTEXTINTERFACEFACTORY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_NULLACTIVITYFACTORY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_PROFILEFACILITY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_PROFILETABLEACTIVITYCONTEXTINTERFACEFACTORY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_SERVICEACTIVITYCONTEXTINTERFACEFACTORY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_SERVICEACTIVITYFACTORY"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_CONTEXT"/><xsl:text>;
+            import </xsl:text><xsl:value-of select="$TYPE_INITIALCONTEXT"/><xsl:text>;
             import javax.naming.NamingException;
 
 
@@ -144,7 +151,7 @@
     </xsl:template>
     -->
 
-    <xsl:template match="node()[@name]" mode="return-name">
+    <xsl:template name="common-return-name" match="node()[@name]" mode="return-name">
         <xsl:text>
             return object.</xsl:text>
         <xsl:value-of select="@name" />
@@ -154,7 +161,7 @@
     </xsl:template>
     <!-- SLEE Abstract class methods -->
 
-    <xsl:template
+    <xsl:template name="common-method-intercept-inject"
         match="element[@kind='CLASS']/annotation[@name=$ANN_SBB or @name=$ANN_PROFILESPEC or @name=$ANN_RESOURCEADAPTOR]"
         mode="method-intercept-inject"
     >
@@ -162,7 +169,7 @@
         </xsl:text>
         <xsl:text>
             try{
-            object.__iContext=new javax.naming.InitialContext();
+            object.__iContext=new </xsl:text><xsl:value-of select="$TYPE_INITIALCONTEXT"/><xsl:text>();
             }catch(javax.naming.NamingException x){
             throw new RuntimeException(x);
             }
@@ -170,106 +177,23 @@
 
     </xsl:template>
 
-    <xsl:template match="element[@kind='CLASS']/annotation[@name=$ANN_SBB]" priority="1">
-        /*
-        Sbb
-        */
-        <xsl:text>javax.slee.SbbContext </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__context;
-        </xsl:text>
-        <xsl:text>javax.naming.InitialContext </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__iContext;
-        </xsl:text>
-        <xsl:text>javax.slee.facilities.AlarmFacility </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__alarmFacility;
-        </xsl:text>
-
-        <xsl:apply-templates select="." mode="method-intercept-pointcut">
-            <xsl:with-param name="arg-type" select="'javax.slee.SbbContext'" />
-            <xsl:with-param name="method-name" select="'setSbbContext'" />
-        </xsl:apply-templates>
-
-        <xsl:variable name="enclosing" select="../@enclosing" />
-        <xsl:apply-templates select="//methods[@enclosing = $enclosing]" mode="out" />
-        <xsl:apply-templates select="//element[@kind='METHOD' and @enclosing = $enclosing]" mode="out" />
-
-    </xsl:template>
-
-    <xsl:template match="element[@kind='CLASS']/annotation[@name=$ANN_PROFILESPEC]">
-        /*
-        ProfileSpec
-        */
-        <xsl:text>javax.slee.profile.ProfileContext </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__context;</xsl:text>
-        <xsl:text>javax.naming.InitialContext </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__iContext;</xsl:text>
-        <xsl:text>javax.slee.facilities.AlarmFacility </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__alarmFacility;</xsl:text>
-        <xsl:apply-templates select="." mode="method-intercept-pointcut">
-            <xsl:with-param name="method-name" select="'setProfileContext'" />
-            <xsl:with-param name="arg-type" select="'javax.slee.profile.ProfileContext'" />
-        </xsl:apply-templates>
-
-        <xsl:variable name="enclosing" select="../@enclosing" />
-        <xsl:apply-templates select="//methods[@enclosing = $enclosing]" mode="out" />
-    </xsl:template>
-
-    <xsl:template match="element[@kind='CLASS']/annotation[@name=$ANN_RESOURCEADAPTOR]" mode="method-intercept-inject" priority="1">
+    <xsl:template name="common-method-intercept-inject-2" match="element[@kind='CLASS']/annotation[@name=$ANN_RESOURCEADAPTOR]" mode="method-intercept-inject" priority="1">
 
         <xsl:param name="arg-type" />
         <xsl:param name="method-name" />
 
         <xsl:text>object.</xsl:text>
-        <xsl:if test="$arg-type = 'javax.slee.resource.ConfigProperties'">
+        <xsl:if test="$arg-type = $TYPE_CONFIGPROPERTIES">
             <xsl:text>__configProperties</xsl:text>
         </xsl:if>
-        <xsl:if test="$arg-type = 'javax.slee.resource.ResourceAdaptorContext'">
+        <xsl:if test="$arg-type = $TYPE_RESOURCEADAPTORCONTEXT">
             <xsl:text>__context</xsl:text>
         </xsl:if>
         <xsl:text> = arg1;
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="element[@kind='CLASS']/annotation[@name=$ANN_RESOURCEADAPTOR]" priority="1">
-
-        /*
-        RA
-        */
-        <xsl:text>javax.slee.resource.ResourceAdaptorContext </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__context;
-        </xsl:text>
-        <xsl:text>javax.naming.InitialContext </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__iContext;</xsl:text>
-        <xsl:text>javax.slee.resource.ConfigProperties </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__configProperties;</xsl:text>
-        <xsl:text>javax.slee.facilities.AlarmFacility </xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>.__alarmFacility;</xsl:text>
-
-        <xsl:apply-templates select="." mode="method-intercept-pointcut">
-            <xsl:with-param name="method-name" select="'setResourceAdaptorContext'" />
-            <xsl:with-param name="arg-type" select="'javax.slee.resource.ResourceAdaptorContext'" />
-        </xsl:apply-templates>
-
-        <xsl:apply-templates select="." mode="method-intercept-pointcut">
-            <xsl:with-param name="arg-type" select="'javax.slee.resource.ConfigProperties'" />
-            <xsl:with-param name="method-name" select="'raConfigure'" />
-        </xsl:apply-templates>
-
-        <xsl:variable name="enclosing" select="../@enclosing" />
-
-    </xsl:template>
-
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_CHILDRELATION]" mode="get-field-inject">
+    <xsl:template name="common-get-field-inject" match="element[@kind='FIELD']/annotation[@name=$ANN_CHILDRELATION]" mode="get-field-inject">
         <xsl:variable name="sbbLocalObject">
             <xsl:value-of select="../@type" />
         </xsl:variable>
@@ -315,32 +239,16 @@
         <xsl:apply-templates select=".." mode="return-name" />
     </xsl:template>
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_CHILDRELATION]">
-        <xsl:text>public abstract javax.slee.ChildRelation </xsl:text>
-        <xsl:value-of select="../@enclosing" />
-        <xsl:text>.get</xsl:text>
-        <xsl:value-of select="@processed-value" />
-        <xsl:text>ChildRelation();
-        </xsl:text>
-        <xsl:text>javax.slee.ChildRelation </xsl:text>
-        <xsl:value-of select="../@enclosing" />
-        <xsl:text>.tmp</xsl:text>
-        <xsl:value-of select="../@name" />
-        <xsl:text>= null;
-        </xsl:text>
-        <xsl:apply-templates select="." mode="get-field-pointcut" />
-    </xsl:template>
-
     <!--CMP FIELD -->
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_CMPFIELD]" mode="set-field-inject">
+    <xsl:template name="common-set-field-inject" match="element[@kind='FIELD']/annotation[@name=$ANN_CMPFIELD]" mode="set-field-inject">
         <xsl:text>object.set</xsl:text>
         <xsl:value-of select="@processed-value" />
         <xsl:text>(arg1);
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_CMPFIELD]" mode="get-field-inject">
+    <xsl:template name="common-get-field-inject-2" match="element[@kind='FIELD']/annotation[@name=$ANN_CMPFIELD]" mode="get-field-inject">
         <xsl:text>
             return (object.</xsl:text>
         <xsl:value-of select="../@name" /> = <xsl:text>object.get</xsl:text>
@@ -349,35 +257,9 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_CMPFIELD]">
-
-        //TODO add debug advice around added abstracts
-        <xsl:text>
-            public abstract </xsl:text>
-        <xsl:value-of select="../@type" />
-        <xsl:text> </xsl:text>
-        <xsl:value-of select="../@enclosing" />
-        <xsl:text>.get</xsl:text>
-        <xsl:value-of select="@processed-value" />
-        <xsl:text>() ;
-        </xsl:text>
-        <xsl:text>
-            public abstract void </xsl:text>
-        <xsl:value-of select="../@enclosing" />
-        <xsl:text>.set</xsl:text>
-        <xsl:value-of select="@processed-value" />
-        <xsl:text>(</xsl:text>
-        <xsl:value-of select="../@type" />
-        <xsl:text> arg1);
-        </xsl:text>
-
-        <xsl:apply-templates select="." mode="get-field-pointcut" />
-        <xsl:apply-templates select="." mode="set-field-pointcut" />
-    </xsl:template>
-
     <!-- JINDI &amp; FACILITIES -->
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_INITIALCONTEXT]" mode="get-field-inject" priority="1">
+    <xsl:template name="common-get-field-inject-3" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_INITIALCONTEXT]" mode="get-field-inject" priority="1">
         <xsl:text>if(object.</xsl:text>
         <xsl:value-of select="../@name" />
         <xsl:text> == null) {
@@ -392,11 +274,11 @@
         <xsl:apply-templates select=".." mode="return-name" />
     </xsl:template>
 
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_INITIALCONTEXT]" priority="1">
+    <xsl:template name="common-ann-resource-type-initialcontext" match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_INITIALCONTEXT]" priority="1">
         <xsl:apply-templates select="." mode="get-field-pointcut" />
     </xsl:template>
 
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_CONTEXT]" priority="1">
+    <xsl:template name="common-ann-resource-type-context" match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_CONTEXT]" priority="1">
         <xsl:variable name="name">
             <xsl:choose>
                 <xsl:when test="element[@name='mappedName' and not(@value='')]">
@@ -413,63 +295,63 @@
         </xsl:apply-templates>
     </xsl:template>
 
-    <xsl:template match="element[@kind='field']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_ALARMFACILITY]" priority="1">
+    <xsl:template name="common-ann-resource-type-alarmfacility" match="element[@kind='field']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_ALARMFACILITY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_NULLACTIVITYCONTEXTINTERFACEFACTORY]" priority="1">
+    <xsl:template name="common-ann-resource-type-nullactivitycontextinterfacefactory" match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_NULLACTIVITYCONTEXTINTERFACEFACTORY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_ACTIVITYCONTEXTNAMINGFACILITY]" priority="1">
+    <xsl:template name="common-ann-resource-type-activitycontextnamingfacility" match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_ACTIVITYCONTEXTNAMINGFACILITY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_NULLACTIVITYFACTORY]" priority="1">
+    <xsl:template name="common-ann-resource-type-nullactivityfactory" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_NULLACTIVITYFACTORY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_PROFILEFACILITY]" priority="1">
+    <xsl:template name="common-ann-resource-type-profilefacility" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_PROFILEFACILITY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_PROFILETABLEACTIVITYCONTEXTINTERFACEFACTORY]" priority="1">
+    <xsl:template name="common-ann-resource-type-profiletableactivitycontextinterfacefactory" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_PROFILETABLEACTIVITYCONTEXTINTERFACEFACTORY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SERVICEACTIVITYCONTEXTINTERFACEFACTORY]" priority="1">
+    <xsl:template name="common-ann-resource-type-serviceactivitycontextinterfacefactory" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SERVICEACTIVITYCONTEXTINTERFACEFACTORY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SERVICEACTIVITYFACTORY]" priority="1">
+    <xsl:template name="common-ann-resource-type-serviceactivityfactory" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SERVICEACTIVITYFACTORY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
     </xsl:template>
 
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TIMERFACILITY]" priority="1">
+    <xsl:template name="common-ann-resource-type-timerfacility" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TIMERFACILITY]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat(@type,'.JNDI_NAME')" />
         </xsl:apply-templates>
@@ -477,38 +359,21 @@
 
     <!--EJB -->
 
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SOMEEJBHOME]" priority="1">
+    <xsl:template name="common-ann-resource-type-someejbhome" match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SOMEEJBHOME]" priority="1">
         <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
             <xsl:with-param name="jndi-name" select="concat('&quot;',element[@name='name']/@value,'&quot;')" />
         </xsl:apply-templates>
     </xsl:template>
 
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SOMEEJBREMOTE]">
+    <xsl:template name="common-ann-resource-type-someejbremote" match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SOMEEJBREMOTE]">
         <!--
         <xsl:text> (</xsl:text>
         <xsl:value-of select="../@type"/><xsl:text> ) lookup home - create();</xsl:text>
         -->
     </xsl:template>
 
-    <!--ENV ENTRIES-->
-
-
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_EXAMPLERESOURCEADAPTORSBBINTERFACE]" priority="1">
-        <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
-            <xsl:with-param name="jndi-name" select="concat('&quot;',element[@name='name']/@value,'&quot;')" />
-        </xsl:apply-templates>
-    </xsl:template>
-
-
-    <!--RA BINDING -->
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_EXAMPLEACTIVITYCONTEXTINTERFACEFACTORY]" priority="1">
-        <xsl:apply-templates select="." mode="get-field-jndi-pointcut">
-            <xsl:with-param name="jndi-name" select="concat('&quot;',element[@name='name']/@value,'&quot;')" />
-        </xsl:apply-templates>
-    </xsl:template>
-
     <!-- CONTEXT -->
-    <xsl:template
+    <xsl:template name="common-get-field-inject-4"
         match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and (@type=$TYPE_SBBCONTEXT or @type=$TYPE_RESOURCEADAPTORCONTEXT or @type=$TYPE_PROFILECONTEXT)]"
         mode="get-field-inject"
         priority="1"
@@ -526,7 +391,7 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template
+    <xsl:template name="common-method-intercept-inject-3"
         match="element[@kind='METHOD']/annotation[@name=$ANN_RESOURCE and (@type=$TYPE_SBBCONTEXT or @type=$TYPE_RESOURCEADAPTORCONTEXT or @type=$TYPE_PROFILECONTEXT)]"
         mode="method-intercept-inject"
         priority="1"
@@ -539,60 +404,13 @@
 
     </xsl:template>
 
-
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_EVENTHANDLER and @abstract='true']" priority="1">
-        //event handler call super
-        <xsl:value-of select="@modifiers" />
-        <xsl:text> </xsl:text>
-        <xsl:value-of select="../@type" />
-        <xsl:text> </xsl:text>
-        <xsl:value-of select="../@enclosing" />.<xsl:value-of select="../@name" />
-        <xsl:text>() {
-            super. //TODO
-            }
-        </xsl:text>
-    </xsl:template>
-
-    <!-- INITIATORS -->
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SBBCONTEXT]" priority="1">
-        //set sbb context
-        <xsl:apply-templates select="." mode="get-field-pointcut" />
-    </xsl:template>
-
-    <!--TODO  isAbstract -->
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_SBBCONTEXT]" priority="1">
-        //set sbb context
-
-        <xsl:text>
-            public </xsl:text>
-        <xsl:value-of select="../@type" />
-        <xsl:text> </xsl:text>
-        <xsl:value-of select="../@enclosing" />.<xsl:value-of select="../@name" />
-        <xsl:text>(){return null;}
-        </xsl:text>
-
-        <xsl:apply-templates select="." mode="method-intercept-pointcut-0">
-            <xsl:with-param name="method-name" select="../@name" />
-            <xsl:with-param name="return-type" select="../@type" />
-        </xsl:apply-templates>
-    </xsl:template>
-
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_RESOURCEADAPTORCONTEXT]" priority="1">
-        //set ra context
-        <xsl:apply-templates select="." mode="get-field-pointcut" />
-    </xsl:template>
-
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_PROFILECONTEXT]" priority="1">
+    <xsl:template name="common-ann-resource-type-profilecontext" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_PROFILECONTEXT]" priority="1">
         //set profile context
         <xsl:apply-templates select="." mode="get-field-pointcut" />
     </xsl:template>
-
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_EXAMPLESBBLOCALOBJECT]" priority="1">
-        //sbb local object
-    </xsl:template>
     <!--TRACER-->
 
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" mode="method-intercept-inject" priority="1">
+    <xsl:template name="common-method-intercept-inject-4" match="element[@kind='METHOD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" mode="method-intercept-inject" priority="1">
         <xsl:param name="fieldName" />
         <xsl:value-of select="$fieldName" />
 
@@ -615,7 +433,7 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" mode="get-field-inject" priority="1">
+    <xsl:template name="common-get-field-inject-5" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" mode="get-field-inject" priority="1">
         <xsl:text>if(object.</xsl:text>
         <xsl:value-of select="../@name" />
         <xsl:text> == null) {
@@ -658,19 +476,32 @@
         <xsl:text>}</xsl:text>
     </xsl:template>
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" priority="1">
+    <xsl:template name="common-ann-resource-type-tracer" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" priority="1">
         //is tracer from ra or sbb or profile context
         <xsl:apply-templates select="." mode="get-field-pointcut" />
     </xsl:template>
 
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" priority="1">
+    <xsl:template name="common-ann-resource-type-tracer-2" match="element[@kind='METHOD']/annotation[@name=$ANN_RESOURCE and @type=$TYPE_TRACER]" priority="1">
         //is tracer from ra or sbb or profile context
         <xsl:text>
             public </xsl:text>
         <xsl:value-of select="../@type" />
         <xsl:text> </xsl:text>
         <xsl:value-of select="../@enclosing" />.<xsl:value-of select="../@name" />
-        <xsl:text>(){return null;}
+        <xsl:text>(</xsl:text>
+        <xsl:value-of select="../@params" />
+        <xsl:text>)</xsl:text>
+        <xsl:choose>
+            <xsl:when test="../@super-call">
+                <xsl:text>{</xsl:text>
+                <xsl:value-of select="../@super-call" />
+                <xsl:text>}</xsl:text>
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:text>{return null;}</xsl:text>
+            </xsl:otherwise>
+        </xsl:choose>
+        <xsl:text>
         </xsl:text>
 
         <xsl:apply-templates select="." mode="method-intercept-pointcut-0">
@@ -679,14 +510,9 @@
         </xsl:apply-templates>
     </xsl:template>
 
-    <!--CALCULATED -->
-    <xsl:template match="element/annotation[@name=$ANN_RESOURCE and @type=$TYPE_EXAMPLESBBLOCALOBJECT]" priority="1">
-        //profile local object
-    </xsl:template>
-
     <!--CONFIG PROPERTIES -->
 
-    <xsl:template match="element[@kind='FIELD' and @type=$TYPE_CONFIGPROPERTIES]/annotation[@name=$ANN_RESOURCE]" mode="get-field-inject" priority="1">
+    <xsl:template name="common-get-field-inject-6" match="element[@kind='FIELD' and @type=$TYPE_CONFIGPROPERTIES]/annotation[@name=$ANN_RESOURCE]" mode="get-field-inject" priority="1">
         <xsl:text>object.</xsl:text>
         <xsl:value-of select="../@name" />
         <xsl:text> = object.__configProperties;
@@ -695,17 +521,13 @@
         <xsl:apply-templates select=".." mode="return-name" />
     </xsl:template>
 
-    <xsl:template match="element[@kind='FIELD' and @type=$TYPE_CONFIGPROPERTIES]/annotation[@name=$ANN_RESOURCE]" priority="1">
-        <xsl:apply-templates select="." mode="get-field-pointcut" />
-    </xsl:template>
-
     <!-- INJECT GETTER -->
 
     <!--CONFIG PROPERTY -->
 
-    <xsl:template match="//element[@kind='FIELD']/annotation[@name=$ANN_CONFIGPROPERTY]" mode="get-field-inject" priority="1">
+    <xsl:template name="common-get-field-inject-7" match="//element[@kind='FIELD']/annotation[@name=$ANN_CONFIGPROPERTY]" mode="get-field-inject" priority="1">
         <!--TODO: null config -->
-        <xsl:text>javax.slee.resource.ConfigProperties.Property o = null;
+        <xsl:text></xsl:text><xsl:value-of select="$TYPE_CONFIGPROPERTIES"/><xsl:text>.Property o = null;
             object.</xsl:text>
         <xsl:value-of select="../@name" />
         <xsl:text> = (</xsl:text>
@@ -717,13 +539,9 @@
         <xsl:apply-templates select=".." mode="return-name" />
     </xsl:template>
 
-    <xsl:template match="//element[@kind='FIELD']/annotation[@name=$ANN_CONFIGPROPERTY]" priority="1">
-        <xsl:apply-templates select="." mode="get-field-pointcut" />
-    </xsl:template>
-
     <!-- inject from slee or dd -->
 
-    <xsl:template match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE]" mode="get-field-inject" priority="0">
+    <xsl:template name="common-get-field-inject-8" match="element[@kind='FIELD']/annotation[@name=$ANN_RESOURCE]" mode="get-field-inject" priority="0">
 
         <xsl:variable name="name" select="../@name" />
         <xsl:variable name="type" select="@type" />
@@ -837,7 +655,7 @@
 
     <!-- RESOURCE GETTERS -->
 
-    <xsl:template match="element[@kind='FIELD' or @kind='METHOD']/annotation[@name=$ANN_RESOURCE]">
+    <xsl:template name="common-ann-resource" match="element[@kind='FIELD' or @kind='METHOD']/annotation[@name=$ANN_RESOURCE]">
         <xsl:variable name="type" select="@type" />
         <xsl:variable name="name" select="element[@name='name']/@value" />
         <xsl:variable name="enclosing" select="../@enclosing" />
@@ -970,11 +788,11 @@
     <!--Alarms & Custom-->
 
     <!--TODO optimize lookup -->
-    <xsl:template match="element[@kind='CLASS']/annotation[@name=$ANN_ROLLBACK]">
+    <xsl:template name="common-ann-rollback" match="element[@kind='CLASS']/annotation[@name=$ANN_ROLLBACK]">
         context.setRollbackOnly();
     </xsl:template>
 
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_RAISEALARM]">
+    <xsl:template name="common-ann-raisealarm" match="element[@kind='METHOD']/annotation[@name=$ANN_RAISEALARM]">
 
         <xsl:if test="../@abstract='true'">
             <xsl:text>
@@ -1003,11 +821,11 @@
         </xsl:apply-templates>
     </xsl:template>
 
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_RAISEALARM]" mode="method-intercept-inject">
+    <xsl:template name="common-method-intercept-inject-5" match="element[@kind='METHOD']/annotation[@name=$ANN_RAISEALARM]" mode="method-intercept-inject">
         <xsl:text>
             if(object.__alarmFacility == null)  {
             try {
-            object.__alarmFacility = (AlarmFacility)((javax.naming.Context)new javax.naming.InitialContext().lookup("java:comp/env")).lookup(AlarmFacility.JNDI_NAME);
+            object.__alarmFacility = (AlarmFacility)((</xsl:text><xsl:value-of select="$TYPE_CONTEXT"/><xsl:text>)new </xsl:text><xsl:value-of select="$TYPE_INITIALCONTEXT"/><xsl:text>().lookup("java:comp/env")).lookup(AlarmFacility.JNDI_NAME);
             } catch (NamingException ex) {
             throw new RuntimeException(ex);
             }
@@ -1031,7 +849,7 @@
         </xsl:if>
     </xsl:template>
 
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_CLEARALARM]">
+    <xsl:template name="common-ann-clearalarm" match="element[@kind='METHOD']/annotation[@name=$ANN_CLEARALARM]">
 
         <xsl:if test="../@abstract='true'">
             <xsl:value-of select="../@modifiers" />
@@ -1056,11 +874,11 @@
         </xsl:apply-templates>
     </xsl:template>
 
-    <xsl:template match="element[@kind='METHOD']/annotation[@name=$ANN_CLEARALARM]" mode="method-intercept-inject">
+    <xsl:template name="common-method-intercept-inject-6" match="element[@kind='METHOD']/annotation[@name=$ANN_CLEARALARM]" mode="method-intercept-inject">
         <xsl:text>
             if(object.__alarmFacility == null)  {
             try {
-            object.__alarmFacility = (AlarmFacility)((javax.naming.Context)new javax.naming.InitialContext().lookup("java:comp/env")).lookup(AlarmFacility.JNDI_NAME);
+            object.__alarmFacility = (AlarmFacility)((</xsl:text><xsl:value-of select="$TYPE_CONTEXT"/><xsl:text>)new </xsl:text><xsl:value-of select="$TYPE_INITIALCONTEXT"/><xsl:text>().lookup("java:comp/env")).lookup(AlarmFacility.JNDI_NAME);
             } catch (NamingException ex) {
             throw new RuntimeException(ex);
             }
@@ -1069,7 +887,7 @@
             object.__alarmFacility.clearAlarm("alarm");</xsl:text>
     </xsl:template>
 
-    <xsl:template match="classtypes" mode="out">
+    <xsl:template name="common-out" match="classtypes" mode="out">
         <xsl:text>
             declare parents : </xsl:text>
         <xsl:value-of select="@simple-name" />
@@ -1090,11 +908,11 @@
 
     <!--METHODS -->
 
-    <xsl:template match="methods" mode="out">
+    <xsl:template name="common-out-2" match="methods" mode="out">
         <xsl:apply-templates select="node()" mode="out" />
     </xsl:template>
 
-    <xsl:template match="method" mode="out">
+    <xsl:template name="common-out-3" match="method" mode="out">
         <xsl:value-of select="@name" />
         <xsl:text>
         </xsl:text>
@@ -1102,7 +920,7 @@
 
     <!--POINTCUTS -->
 
-    <xsl:template match="annotation" mode="method-intercept-pointcut-0">
+    <xsl:template name="common-method-intercept-pointcut-0" match="annotation" mode="method-intercept-pointcut-0">
         <xsl:param name="method-name" />
         <xsl:param name="return-type" />
 
@@ -1148,7 +966,7 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="annotation" mode="method-intercept-pointcut">
+    <xsl:template name="common-method-intercept-pointcut" match="annotation" mode="method-intercept-pointcut">
         <xsl:param name="arg-type" />
         <xsl:param name="method-name" />
 
@@ -1200,7 +1018,7 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="annotation" mode="set-field-pointcut">
+    <xsl:template name="common-set-field-pointcut" match="annotation" mode="set-field-pointcut">
         <xsl:text>
             pointcut </xsl:text>
         <xsl:value-of select="$AJC_PC_SET" />
@@ -1257,7 +1075,7 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="annotation" mode="get-field-pointcut">
+    <xsl:template name="common-get-field-pointcut" match="annotation" mode="get-field-pointcut">
         <xsl:text>
             pointcut </xsl:text>
         <xsl:value-of select="$AJC_PC_GET" />
@@ -1316,7 +1134,7 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="annotation" mode="get-field-jndi-pointcut">
+    <xsl:template name="common-get-field-jndi-pointcut" match="annotation" mode="get-field-jndi-pointcut">
         <xsl:param name="jndi-name" />
         <xsl:text>
         pointcut </xsl:text>
@@ -1362,7 +1180,7 @@
         <xsl:value-of select="../@name" />
         <xsl:text>=(</xsl:text>
         <xsl:value-of select="../@type" />
-        <xsl:text>)((javax.naming.Context)new javax.naming.InitialContext().lookup("java:comp/env")).lookup(</xsl:text>
+        <xsl:text>)((</xsl:text><xsl:value-of select="$TYPE_CONTEXT"/><xsl:text>)new </xsl:text><xsl:value-of select="$TYPE_INITIALCONTEXT"/><xsl:text>().lookup("java:comp/env")).lookup(</xsl:text>
         <xsl:value-of select="$jndi-name" />
         <xsl:text>);
             }catch(javax.naming.NamingException x){
@@ -1373,7 +1191,7 @@
         </xsl:text>
     </xsl:template>
 
-    <xsl:template match="annotation" mode="get-method-jndi-insert">
+    <xsl:template name="common-get-method-jndi-insert" match="annotation" mode="get-method-jndi-insert">
         <xsl:param name="jndi-name" />
 
         <xsl:text>
@@ -1408,7 +1226,7 @@
         <xsl:value-of select="generate-id(key('unique-method-private',concat(../@name,../@enclosing)))" />
         <xsl:text>=(</xsl:text>
         <xsl:value-of select="../@type" />
-        <xsl:text>)((javax.naming.Context)new javax.naming.InitialContext().lookup("java:comp/env")).lookup(</xsl:text>
+        <xsl:text>)((</xsl:text><xsl:value-of select="$TYPE_CONTEXT"/><xsl:text>)new </xsl:text><xsl:value-of select="$TYPE_INITIALCONTEXT"/><xsl:text>().lookup("java:comp/env")).lookup(</xsl:text>
         <xsl:value-of select="$jndi-name" />
         <xsl:text>);
             }catch(javax.naming.NamingException x){
@@ -1423,58 +1241,11 @@
     </xsl:template>
 
 
-    <xsl:template match="@*|node()">
+    <xsl:template name="common-node-2" match="@*|node()">
         <xsl:copy>
             <xsl:apply-templates select="@*|node()" />
         </xsl:copy>
     </xsl:template>
 
-    <!-- Annotation class name parameters -->
-    <xsl:param name="ANN_RESOURCE">jakarta.annotation.Resource</xsl:param>
-    <xsl:param name="ANN_SBB">mobi.mofokom.javax.slee.annotation.Sbb</xsl:param>
-    <xsl:param name="ANN_PROFILESPEC">mobi.mofokom.javax.slee.annotation.ProfileSpec</xsl:param>
-    <xsl:param name="ANN_RESOURCEADAPTOR">mobi.mofokom.javax.slee.annotation.ResourceAdaptor</xsl:param>
-    <xsl:param name="ANN_CHILDRELATION">mobi.mofokom.javax.slee.annotation.ChildRelation</xsl:param>
-    <xsl:param name="ANN_CMPFIELD">mobi.mofokom.javax.slee.annotation.CMPField</xsl:param>
-    <xsl:param name="ANN_EVENTHANDLER">mobi.mofokom.javax.slee.annotation.event.EventHandler</xsl:param>
-    <xsl:param name="ANN_CONFIGPROPERTY">mobi.mofokom.javax.slee.annotation.ConfigProperty</xsl:param>
-    <xsl:param name="ANN_ROLLBACK">mobi.mofokom.javax.slee.annotation.Rollback</xsl:param>
-    <xsl:param name="ANN_RAISEALARM">mobi.mofokom.javax.slee.annotation.RaiseAlarm</xsl:param>
-    <xsl:param name="ANN_CLEARALARM">mobi.mofokom.javax.slee.annotation.ClearAlarm</xsl:param>
-    <xsl:param name="ANN_RESOURCEADAPTORTYPEBINDING">javax.slee.annotation.ResourceAdaptorTypeBinding</xsl:param>
-    <xsl:param name="ANN_RESOURCEADAPTORTYPEREF">mobi.mofokom.javax.slee.annotation.ResourceAdaptorTypeRef</xsl:param>
-    <xsl:param name="ANN_RESOURCEADAPTORTYPEREF_JAVAX">javax.slee.annotation.ResourceAdaptorTypeRef</xsl:param>
-
-    <!-- Type class name parameters -->
-    <xsl:param name="TYPE_INITIALCONTEXT">javax.naming.InitialContext</xsl:param>
-    <xsl:param name="TYPE_CONTEXT">javax.naming.Context</xsl:param>
-    <xsl:param name="TYPE_CHILDRELATION">javax.slee.ChildRelation</xsl:param>
-    <xsl:param name="TYPE_SBBCONTEXT">javax.slee.SbbContext</xsl:param>
-    <xsl:param name="TYPE_RESOURCEADAPTORCONTEXT">javax.slee.resource.ResourceAdaptorContext</xsl:param>
-    <xsl:param name="TYPE_PROFILECONTEXT">javax.slee.profile.ProfileContext</xsl:param>
-    <xsl:param name="TYPE_ALARMFACILITY">javax.slee.facilities.AlarmFacility</xsl:param>
-    <xsl:param name="TYPE_NULLACTIVITYCONTEXTINTERFACEFACTORY">javax.slee.nullactivity.NullActivityContextInterfaceFactory</xsl:param>
-    <xsl:param name="TYPE_ACTIVITYCONTEXTNAMINGFACILITY">javax.slee.facilities.ActivityContextNamingFacility</xsl:param>
-    <xsl:param name="TYPE_NULLACTIVITYFACTORY">javax.slee.nullactivity.NullActivityFactory</xsl:param>
-    <xsl:param name="TYPE_PROFILEFACILITY">javax.slee.profile.ProfileFacility</xsl:param>
-    <xsl:param name="TYPE_PROFILETABLEACTIVITYCONTEXTINTERFACEFACTORY">javax.slee.profile.ProfileTableActivityContextInterfaceFactory</xsl:param>
-    <xsl:param name="TYPE_SERVICEACTIVITYCONTEXTINTERFACEFACTORY">javax.slee.serviceactivity.ServiceActivityContextInterfaceFactory</xsl:param>
-    <xsl:param name="TYPE_SERVICEACTIVITYFACTORY">javax.slee.serviceactivity.ServiceActivityFactory</xsl:param>
-    <xsl:param name="TYPE_TIMERFACILITY">javax.slee.facilities.TimerFacility</xsl:param>
-    <xsl:param name="TYPE_TRACER">javax.slee.facilities.Tracer</xsl:param>
-    <xsl:param name="TYPE_CONFIGPROPERTIES">javax.slee.resource.ConfigProperties</xsl:param>
-    <xsl:param name="TYPE_SOMEEJBHOME">org.mobicents.slee.annotations.examples.ejb.SomeEJBHome</xsl:param>
-    <xsl:param name="TYPE_SOMEEJBREMOTE">org.mobicents.slee.annotations.examples.ejb.SomeEJBRemote</xsl:param>
-    <xsl:param name="TYPE_EXAMPLERESOURCEADAPTORSBBINTERFACE">org.mobicents.slee.annotations.examples.resource.ExampleResourceAdaptorSbbInterface</xsl:param>
-    <xsl:param
-        name="TYPE_EXAMPLEACTIVITYCONTEXTINTERFACEFACTORY"
-    >org.mobicents.slee.annotations.examples.resource.ExampleActivityContextInterfaceFactory</xsl:param>
-    <xsl:param name="TYPE_EXAMPLESBBLOCALOBJECT">org.mobicents.slee.annotations.examples.sbb.ExampleSbbLocalObject</xsl:param>
-    <xsl:param name="TYPE_VOID">void</xsl:param>
-    <xsl:param name="AJC_PC">_ajc_pc_</xsl:param>
-    <xsl:param name="AJC_PC_FIELD_JNDI">_ajc_pc_jndi_</xsl:param>
-    <xsl:param name="AJC_PC_GET">_ajc_pc_get_</xsl:param>
-    <xsl:param name="AJC_PC_SET">_ajc_pc_set_</xsl:param>
-    <xsl:param name="AJC_PC_METHOD">_ajc_pc_method_</xsl:param>
-
 </xsl:stylesheet>
+

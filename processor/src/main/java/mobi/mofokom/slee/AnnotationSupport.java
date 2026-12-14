@@ -13,12 +13,10 @@ import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
-import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
-import mobi.mofokom.javax.slee.annotation.Collator;
 import mobi.mofokom.javax.slee.annotation.ProfileCMPField;
 import mobi.mofokom.javax.slee.annotation.ProfileSpec;
 import mobi.mofokom.slee.visitor.ActivityContextVisitor;
@@ -44,7 +42,12 @@ import org.w3c.dom.Node;
 public class AnnotationSupport {
 
     private final SleeAnnotationProcessor processor;
-    private final List<String> eventTypeLibraryRefs = new ArrayList<String>();
+    /**
+     * Dedupes EventTypeRef annotation mirrors across the whole run -
+     * read/written by {@link SleeTypeResolver} during annotation value
+     * collection.
+     */
+    final List<String> eventTypeLibraryRefs = new ArrayList<String>();
 
     public AnnotationSupport(SleeAnnotationProcessor processor) {
         this.processor = processor;
@@ -55,24 +58,14 @@ public class AnnotationSupport {
         org.w3c.dom.Element node = processor.doc.createElement("annotation");
         String name = a.getAnnotationType().asElement().asType().toString();
         node.setAttribute("name", name.trim());
-        String query = collectAnnotationValues(node, a);
-
-        //PROCESSED ELEMENTS
-        processPackage(node, a, e2);
-
-        applyEnvEntry(e2, a, node);
-        applyActivityContextAttributeAlias(e2, a, node);
-        applyChildRelation(e2, a, node);
-        applyCmpField(e2, a, node);
-        applyProfileCmpField(e2, a, node);
-        applyUsageParameter(e2, a, node);
-        applyUsageParametersInterface(e2, a, node);
-        applyEventFiring(e2, a, node);
-        new BaseTypeResolver(processor, e2, a, node).resolve();
-        applyEventHandler(e2, a, node);
-        applyProfileSpec(e2, a, node);
-
-        return applyStaticQuery(query, e2, a, node);
+        if (
+          e2.getKind() == ElementKind.METHOD
+            && e2.getModifiers().contains(Modifier.ABSTRACT)
+        ) {
+            // lets the event-aspect templates match abstract handlers
+            node.setAttribute("abstract", "true");
+        }
+        return new SleeTypeResolver(processor, e2, a, node).resolveNode();
     }
 
     public org.w3c.dom.Element createNode(Element e2, TypeElement type) {
@@ -92,7 +85,10 @@ public class AnnotationSupport {
         final org.w3c.dom.Element node = processor.doc.createElement("element");
 
         node.setAttribute("kind", e.getKind().toString());
-        e.accept(new ElementInfoVisitor(node), e);
+        e.accept(
+          new ElementInfoVisitor(node, processor.joinpointSynthesizer),
+          e
+        );
         return node;
     }
 
@@ -114,378 +110,6 @@ public class AnnotationSupport {
     public Node createNode(TypeElement e, ExecutableElement ee) {
         org.w3c.dom.Element node = processor.doc.createElement("method");
         node.setAttribute("name", processor.joinpointSynthesizer.formatMethodImpl(e, ee));
-        return node;
-    }
-
-    private String collectAnnotationValues(org.w3c.dom.Element node, AnnotationMirror a)
-      throws ClassNotFoundException, NoSuchMethodException {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        String query = null;
-
-        for (Entry<
-            ? extends ExecutableElement, ? extends AnnotationValue> e : processor.getProcessingEnv()
-          .getElementUtils()
-          .getElementValuesWithDefaults(a)
-          .entrySet()) {
-            Node n = createNode(e.getKey());
-            node.appendChild(n);
-
-            Object o = e.getValue().getValue();
-            if (e.getKey().getSimpleName().toString().equals("query")) {
-                query = o.toString();
-            }
-
-            appendValue(n, e.getKey(), o, name);
-            appendDefaultValue(n, e.getKey());
-        }
-        return query;
-    }
-
-    private void appendValue(Node n, ExecutableElement key, Object o, String name)
-      throws ClassNotFoundException, NoSuchMethodException {
-        if (o instanceof AnnotationMirror) {
-            //TODO: refactor this block to recursive method
-            n.appendChild(createNode(key, (AnnotationMirror) o));
-        } else if (o instanceof List) {
-            appendListValues(n, key, (List) o, name);
-        } else if (o instanceof Boolean) {
-            ((org.w3c.dom.Element) n).setAttribute(
-              "value",
-              o.toString().substring(0, 1).toUpperCase()
-              + o.toString().substring(1)
-            );
-        } else if (key
-          .asType()
-          .toString()
-          .endsWith(
-            Collator.Strength.class.getSimpleName().toString()
-          )
-          | key
-            .asType()
-            .toString()
-            .endsWith(
-              Collator.Decomposition.class.getSimpleName().toString()
-            )) {
-            ((org.w3c.dom.Element) n).setAttribute(
-              "value",
-              o.toString().charAt(0)
-              + o.toString().toLowerCase().substring(1)
-            );
-            ((org.w3c.dom.Element) n).setAttribute(
-              "type",
-              key.asType().toString()
-            );
-        } else if (key
-          .asType()
-          .toString()
-          .endsWith(
-            ProfileCMPField.QueryOperator.class.getSimpleName()
-          )) {
-            ((org.w3c.dom.Element) n).setAttribute(
-              "processed-value",
-              kebabCase(o.toString())
-            );
-            ((org.w3c.dom.Element) n).setAttribute("value", o.toString());
-        } else {
-            ((org.w3c.dom.Element) n).setAttribute("value", o.toString());
-        }
-    }
-
-    private void appendListValues(Node n, ExecutableElement key, List values, String name)
-      throws ClassNotFoundException, NoSuchMethodException {
-        for (Object m : values) {
-            if (m instanceof AnnotationMirror) {
-                if (isIn(name, AnnotationSupport.ANN_SBB_REF)) {
-                    //Thread.dumpStack();
-                }
-                if (isIn(name, AnnotationSupport.ANN_EVENT_TYPE)) {
-                    SleeAnnotationProcessor.log.fine(m.toString());
-                    if (eventTypeLibraryRefs.contains(m.toString())); else {
-                        eventTypeLibraryRefs.add(m.toString());
-                        n.appendChild(
-                          createNode(key, (AnnotationMirror) m)
-                        );
-                    }
-                } else {
-                    n.appendChild(
-                      createNode(key, (AnnotationMirror) m)
-                    );
-                }
-            } else if (m instanceof AnnotationValue) {
-                Object av = ((AnnotationValue) m).getValue();
-
-                if (av instanceof AnnotationMirror) {
-                    n.appendChild(
-                      createNode(key, (AnnotationMirror) av)
-                    );
-                } else {
-                    org.w3c.dom.Element n2 = processor.doc.createElement("value");
-                    n2.setAttribute("name", av.toString());
-                    n.appendChild(n2);
-                }
-            }
-        }
-    }
-
-    private void appendDefaultValue(Node n, ExecutableElement key) {
-        if (key.getDefaultValue() != null) {
-            ((org.w3c.dom.Element) n).setAttribute(
-              "default",
-              key.getDefaultValue().toString()
-            );
-        }
-    }
-
-    private void processPackage(
-      org.w3c.dom.Element node,
-      AnnotationMirror a,
-      Element e2
-    ) {
-        String annType = a.getAnnotationType().asElement().toString();
-        if (isIn(annType, AnnotationSupport.ANN_SBB)
-          || isIn(annType, AnnotationSupport.ANN_PROFILE_SPEC)
-          || isIn(annType, AnnotationSupport.ANN_RESOURCE_ADAPTOR)) {
-            TypeElement clazz = processor.getProcessingEnv()
-              .getElementUtils()
-              .getTypeElement(e2.toString());
-            //if (!((PackageElement) clazz.getEnclosingElement()).getQualifiedName().toString().isEmpty()) {
-            node.setAttribute(
-              "package",
-              ((PackageElement) clazz.getEnclosingElement()).getQualifiedName().toString()
-            );
-            //}
-            node.setAttribute("simple-name", clazz.getSimpleName().toString());
-        }
-    }
-
-    private void applyEnvEntry(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_ENV_ENTRY)) {
-            //TODO handle final or value
-            if (!((VariableElement) e2).getModifiers().contains(Modifier.FINAL)) {
-                SleeAnnotationProcessor.log.warning("env entry " + e2.getSimpleName() + " not final");
-            }
-
-            Object constantValue = ((VariableElement) e2).getConstantValue();
-
-            if (constantValue != null) {
-                ((org.w3c.dom.Element) node).setAttribute(
-                  "processed-value",
-                  constantValue.toString()
-                );
-            }
-        }
-        if (isIn(name, AnnotationSupport.ANN_RESOURCE)) {
-            processor.getResourceName(node, a, e2);
-        }
-    }
-
-    private void applyActivityContextAttributeAlias(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_ACTIVITY_CONTEXT_ATTRIBUTE_ALIAS)) {
-            ((org.w3c.dom.Element) node).setAttribute(
-              "processed-value",
-              deBeanifyCamelCase(e2.getSimpleName().toString(), "get")
-            );
-            //attribute name
-            for (Entry<
-                ? extends ExecutableElement, ? extends AnnotationValue> entry : a.getElementValues().entrySet()) {
-                if (entry
-                  .getKey()
-                  .getSimpleName()
-                  .toString()
-                  .equals("attributeName")) {
-                    ((org.w3c.dom.Element) node).setAttribute(
-                      "attribute-name",
-                      deBeanifyCamelCase(
-                        entry.getValue().getValue().toString(),
-                        "get"
-                      )
-                    );
-                }
-            }
-        }
-    }
-
-    private void applyChildRelation(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_CHILD_RELATION)) {
-            if (e2.getKind().isField()) {
-                ((org.w3c.dom.Element) node).setAttribute(
-                  "processed-value",
-                  beanifySentenceCase(
-                    e2
-                      .getSimpleName()
-                      .toString()
-                      .replaceAll("ChildRelation$", "")
-                  )
-                );
-            }
-        }
-    }
-
-    private void applyCmpField(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_CMP_FIELD)) {
-            if (e2.getKind().isField()) {
-                ((org.w3c.dom.Element) node).setAttribute(
-                  "processed-value",
-                  beanifySentenceCase(e2.getSimpleName().toString())
-                );
-            } else {
-                String mname = e2.getSimpleName().toString();
-
-                ((org.w3c.dom.Element) node).setAttribute(
-                  "processed-value",
-                  deBeanifyCamelCase(
-                    e2.getSimpleName().toString(),
-                    mname.substring(0, 3)
-                  )
-                );
-            }
-        }
-    }
-
-    private void applyProfileCmpField(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_PROFILE_CMP_FIELD)) {
-            ((org.w3c.dom.Element) node).setAttribute(
-              "processed-value",
-              deBeanifyCamelCase(e2.getSimpleName().toString(), "get", "set")
-            );
-        }
-    }
-
-    private void applyUsageParameter(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_USAGE_PARAMETER)) {
-            if (e2.getSimpleName().toString().startsWith("increment")
-              || e2.getSimpleName().toString().startsWith("sample")) {
-                ((org.w3c.dom.Element) node).setAttribute(
-                  "processed-value",
-                  formatUsageParameter(e2.getSimpleName().toString())
-                );
-            }
-        }
-    }
-
-    private void applyUsageParametersInterface(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_USAGE_PARAMETERS_INTERFACE) //TODO CALCULATE ALL UsageParameters on super interfaces not annotated with the above annotation.
-          ) {
-            //TODO add counter methods for usageparameter annotated methods.
-            calculateUsageParameterSet(e2, a, (org.w3c.dom.Element) node);
-        }
-    }
-
-    private void applyEventFiring(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_EVENT_FIRING)
-          || name.matches("^javax\\.slee\\.annotation\\.event\\..*EventHandler$") //TODO CALCULATE ALL UsageParameters on super interfaces not annotated with the above annotation.
-          ) {
-            //addModifiers(e2, node);
-            ((org.w3c.dom.Element) node).setAttribute(
-              "processed-value",
-              deBeanifySentenceCase(
-                e2.getSimpleName().toString(),
-                "on",
-                "fire"
-              )
-            );
-        }
-    }
-
-    private void applyEventHandler(Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isEventHandler(name)) {
-            ((org.w3c.dom.Element) node).setAttribute(
-              "processed-value",
-              formatEventHandler(e2.getSimpleName().toString())
-            );
-        }
-    }
-
-    private void applyProfileSpec(Element e2, AnnotationMirror a, org.w3c.dom.Element node)
-      throws ClassNotFoundException, NoSuchMethodException {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_PROFILE_SPEC)) {
-            ((org.w3c.dom.Element) node).setAttribute(
-              "processed-value",
-              formatUsageParameter(e2.getSimpleName().toString())
-            );
-
-            Optional<String> cmpInterface = processor.getElementValue(
-              a,
-              "cmpInterface"
-            );
-            if (cmpInterface.isPresent()) {
-                if (!processor.joinpointSynthesizer.hasImplements(
-                  (TypeElement) e2,
-                  processor.getTypeElement(cmpInterface.get())
-                    .getQualifiedName()
-                    .toString()
-                )) {
-                    processor.joinpointSynthesizer.addMissingInterfaces(
-                      node,
-                      e2,
-                      processor.getTypeElement(cmpInterface.get())
-                    );
-                    //this.testForMissingMethods((org.w3c.dom.Element) node, e2, a, base);
-                }
-            }
-
-            cmpInterface = processor.getElementValue(a, "managementInterface");
-            if (cmpInterface.isPresent()) {
-                if (!processor.joinpointSynthesizer.hasImplements(
-                  (TypeElement) e2,
-                  processor.getTypeElement(cmpInterface.get())
-                    .getQualifiedName()
-                    .toString()
-                )) {
-                    processor.joinpointSynthesizer.addMissingInterfaces(
-                      node,
-                      e2,
-                      processor.getTypeElement(cmpInterface.get())
-                    );
-                }
-            }
-        }
-    }
-
-    private org.w3c.dom.Element applyStaticQuery(String query, Element e2, AnnotationMirror a, org.w3c.dom.Element node) {
-        String name = a.getAnnotationType().asElement().asType().toString();
-        if (isIn(name, AnnotationSupport.ANN_STATIC_QUERY)) {
-            List<? extends VariableElement> parameters = ((ExecutableElement) e2).getParameters();
-
-            String queryName = e2.getSimpleName().toString();
-            List<String> attributeNames = getAllAttributeNames(
-              (TypeElement) e2.getEnclosingElement()
-            );
-            SleeAnnotationProcessor.log.fine(attributeNames.toString());
-            //new ArrayList<String>();
-            List<String> parameterNames = new ArrayList<String>();
-            org.w3c.dom.Element n = null,
-              oNode = node;
-            node.appendChild(node = processor.doc.createElement("query"));
-            node.setAttribute("name", deBeanifyCamelCase(queryName, "query"));
-
-            for (VariableElement v : parameters) {
-                n = processor.doc.createElement("query-parameter");
-                n.setAttribute("type", v.asType().toString());
-                n.setAttribute("name", v.getSimpleName().toString());
-                node.appendChild(n);
-                parameterNames.add(v.getSimpleName().toString());
-            }
-            try {
-                node.appendChild(
-                  processor.parse(query, attributeNames, 0, parameterNames)
-                );
-            } catch (Exception x) {
-                SleeAnnotationProcessor.log.warning(x.getMessage() + " " + query);
-                node = oNode;
-            }
-        }
-
         return node;
     }
     // Annotation name constants - prefixes for different package origins

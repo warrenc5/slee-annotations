@@ -1,13 +1,11 @@
-//TODO: add comment to generated -jar.xml files with generation date info
-//TODO: add xslt to generate annotations and scan for deployment descriptors.
+//DONE: add xslt to generate annotations and scan for deployment descriptors.
 //DONE: debug param system property
 //TODO: allow @Resource on abstract methods - create field and return
 //TODO: implement synchronization strategy
-//TODO: call super if the method is there
+//DONE: call super.method(...) when the superclass declares a matching method - see JoinpointSynthesizer.findSuperMethod
 //TODO: warn if alarm method does not return string
-//TODO: replace Classname strings with class.getName()
 //TODO: aspect for sbb to implement all superinterfaces of sbblocalobject class
-//TODO: support multiple services
+//TODO: support multiple services in multiple service.xml files
 //TODO: use service-xml from deployable units located on classpath
 package mobi.mofokom.slee;
 
@@ -98,7 +96,7 @@ import org.xml.sax.*;
  * @author wozza
  */
 @SupportedSourceVersion(SourceVersion.RELEASE_6)
-@SupportedOptions({"transformerFactoryClass", "nofail", "nobinary"})
+@SupportedOptions({"transformerFactoryClass", "nofail", "nobinary", "annGen", "quiet"})
 @SupportedAnnotationTypes(
   {
       "javax.annotation.Resource",
@@ -234,6 +232,13 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
     public synchronized void init(ProcessingEnvironment processingEnv) {
         super.init(processingEnv);
         options = processingEnv.getOptions();
+        final String quietOption = options.get("quiet");
+        if ((quietOption != null && !"false".equalsIgnoreCase(quietOption))
+          || Boolean.getBoolean("quiet")) {
+            // -Aquiet (or -Dquiet=true): only warnings and errors are logged;
+            // -Aquiet=false keeps the default logging
+            log.setLevel(Level.WARNING);
+        }
         if (options.containsKey("mixed")) {
             this.mixedMode = Boolean.valueOf(options.get("mixed"));
         }
@@ -249,7 +254,7 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
       Set<? extends TypeElement> annotations,
       RoundEnvironment roundEnv
     ) {
-        log.info("process, over: " + roundEnv.processingOver());
+        log.fine("process, over: " + roundEnv.processingOver());
         this.roundEnv = roundEnv;
 
         if (options.containsKey("skip")) {
@@ -268,7 +273,7 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
         try {
             if (!roundEnv.processingOver()) {
                 claimed = step1AnnotationsToXml(annotations, roundEnv);
-                log.info("claimed: " + claimed);
+                log.fine("claimed: " + claimed);
             } else {
                 if (!roots.isEmpty()) {
                     descriptorSupport.processExistingDescriptors(roundEnv);
@@ -283,7 +288,7 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
                 throw new RuntimeException(t);
             }
         } finally {
-            log.info(
+            log.fine(
               "Finished "
               + Duration.between(then, Instant.now()).toMillis()
               + "ms."
@@ -304,7 +309,7 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
         }
 
         descriptorGenerator.generateDescriptors();
-        processOutput(doc, "aspect.xslt", "SleeAnnotationsAspect.aj", "");
+        processOutput(doc, "aspect/aspect.xslt", "SleeAnnotationsAspect.aj", "");
 
         if (options.containsKey("addInterfaces")) {
             //AddInterfaces.addInterfaces(roundEnv);
@@ -357,7 +362,7 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
       RoundEnvironment roundEnv
     ) throws Exception {
         if (annotations.isEmpty()) {
-            log.info("nothing to do");
+            log.fine("nothing to do");
             return false;
         }
 
@@ -374,11 +379,11 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
         collectRoots(annotations, roundEnv);
 
         if (roots.isEmpty()) {
-            log.info("nothing to do");
+            log.fine("nothing to do");
             return false;
         }
 
-        log.info("root elements :" + roots.toString());
+        log.fine("root elements :" + roots.toString());
         this.init();
 
         this.configureCatalogResolver();
@@ -409,7 +414,7 @@ public class SleeAnnotationProcessor extends AbstractProcessor {
                   try {
                       var sourceUri = Paths.get(processingEnv.getElementUtils()
                         .getFileObjectOf((TypeElement) e).toUri());
-                      log.info(sourceUri + " " + outputUri);
+                      log.fine(sourceUri + " " + outputUri);
 
                       return !(Files.getLastModifiedTime(sourceUri)
                         .compareTo(Files.getLastModifiedTime(outputUri)) > 0);

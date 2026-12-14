@@ -17,12 +17,22 @@ The processing logic is split across cohesive top level classes:
 
 - `SleeAnnotationProcessor` - the `javax.annotation.processing.Processor` entry point, orchestrating the pipeline
 - `AnnotationSupport` - annotation name constants and annotation mirror -> DOM node building (`createNode`, EnvEntry/CMPField/ProfileSpec/StaticQuery processing, usage parameters)
-- `BaseTypeResolver` - resolves the annotated element's base type for joinpoint generation
+- `SleeTypeResolver` - resolves the annotated element's base type for joinpoint generation
 - `DescriptorSupport` - processes pre-existing META-INF SLEE descriptors found on the classpath, mapping DTD system ids to the bundled xslt templates
 - `CaseUtility` - string case helpers (camel case, kebab case, sentence case)
 - `aspect` package - `JoinpointSynthesizer` (missing interfaces/methods joinpoints), `OutputProcessor` (transform output and aspect splitting), `DescriptorGenerator` (deployment descriptor xml generation)
 - `visitor` package - `javax.lang.model` element visitors used to inspect annotated types
 - `xml` package - `XmlSupport`, `TransformerSupport`, catalog resolver, sax error handling and DOM helpers
+
+### Reverse round trip: descriptors -> annotated java sources
+
+When the processor scans pre-existing deployment descriptors on the classpath (`META-INF/*.xml`), it can generate annotated java source files for each descriptor entity - closing the loop so a deployed descriptor can be turned back into annotated types. Enable it with the `annGen` processor option (or the `-DannGen=true` system property):
+
+```
+-AannGen=...
+```
+
+One `.java` file is generated per entity into `target/generated-sources/annotations-ann/<package>/<SimpleName>.java`, using the xslt templates in the processor's `ann` resources (`ann/*-ann.xslt`). The package is derived from the fully qualified class name in the descriptor where available (e.g. `event-class-name`, `sbb-abstract-class-name`), otherwise the generated file lands in the default package with a TODO comment.
 
 First step is to add the correct dependencies and plugins to your maven project and configure your container.
 

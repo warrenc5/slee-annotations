@@ -22,6 +22,7 @@
         <maven.compiler.source>8</maven.compiler.source>
         <maven.compiler.target>8</maven.compiler.target>
         <slee.annotation.use-stylesheet-file>true</slee.annotation.use-stylesheet-file>
+        <slee.annotation.quiet>true</slee.annotation.quiet>
         <version.aspectjrt>1.9.21.M1</version.aspectjrt>
         <!--
                 <aspectj-library>nick</aspectj-library>
@@ -317,6 +318,7 @@
                                 <arg>-Anobinary=${slee.annotation.no-binary}</arg>
                                 <arg>-Adebug</arg>
                                 <arg>-Anofail</arg>
+                                <arg>-Aquiet=${slee.annotation.quiet}</arg>
                             </compilerArgs>
                             <useIncrementalCompilation>false</useIncrementalCompilation>
                         </configuration>
@@ -349,8 +351,13 @@
                             <proc>none</proc>
                             -->
                             <XnoInline>true</XnoInline>
-                            <additionalCompilerArgs>-Anobinary=false -Adebug -Anofail</additionalCompilerArgs>
-                            <aspectDirectory>${directory.annotations}</aspectDirectory>
+                            <additionalCompilerArgs>
+                                <arg>-Anobinary=false</arg>
+                                <arg>-Adebug</arg>
+                                <arg>-Anofail</arg>
+                                <arg>-Aquiet=${slee.annotation.quiet}</arg>
+                            </additionalCompilerArgs>
+                            <!-- aspectDirectory removed: default src/main/aspect -->
                         </configuration>
                     </plugin>
 
@@ -419,9 +426,14 @@
                             <XnotReweavable>true</XnotReweavable>
                             <Xreweavable>false</Xreweavable>
                             <XserializableAspects>true</XserializableAspects>
-                            <additionalCompilerArgs>-Anobinary=false -Adebug -Anofail</additionalCompilerArgs>
+                            <additionalCompilerArgs>
+                                <arg>-Anobinary=false</arg>
+                                <arg>-Adebug</arg>
+                                <arg>-Anofail</arg>
+                                <arg>-Aquiet=${slee.annotation.quiet}</arg>
+                            </additionalCompilerArgs>
                             <XterminateAfterCompilation>false</XterminateAfterCompilation>
-                            <aspectDirectory>${directory.annotations}</aspectDirectory>
+                            <!-- aspectDirectory removed: default src/main/aspect -->
                         </configuration>
                         <dependencies>
                             <dependency>

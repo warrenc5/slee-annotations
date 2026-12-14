@@ -3,13 +3,11 @@ package mobi.mofokom.slee.xml;
 import mobi.mofokom.slee.SleeAnnotationProcessor;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.logging.Level;
 import javax.xml.transform.ErrorListener;
 import javax.xml.transform.TransformerException;
-
-import mobi.mofokom.slee.SleeAnnotationProcessor;
 
 /**
  * Error listener that collects errors and fatal errors, throwing the first
@@ -19,7 +17,10 @@ import mobi.mofokom.slee.SleeAnnotationProcessor;
  */
 public class CollectAndThrowErrorListener implements ErrorListener {
 
-    List<TransformerException> exceptions = new ArrayList<>();
+    // shared across threads when attached to a common TransformerFactory
+    List<TransformerException> exceptions = Collections.synchronizedList(
+      new ArrayList<>()
+    );
 
     public CollectAndThrowErrorListener() {
     }
@@ -59,9 +60,8 @@ public class CollectAndThrowErrorListener implements ErrorListener {
     }
 
     public void checkAndThrow() throws TransformerException {
-        try {
-            throw exceptions.iterator().next();
-        } catch (NoSuchElementException x) {
+        if (!exceptions.isEmpty()) {
+            throw exceptions.get(0);
         }
     }
 }

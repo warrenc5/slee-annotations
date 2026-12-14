@@ -1,5 +1,13 @@
 package mobi.mofokom.slee;
 
+import static mobi.mofokom.slee.xml.XmlSupport.SLEE_DEPLOYABLE_UNIT_URL;
+import static mobi.mofokom.slee.xml.XmlSupport.SLEE_EVENT_JAR_URL;
+import static mobi.mofokom.slee.xml.XmlSupport.SLEE_PROFILE_SPEC_JAR_URL;
+import static mobi.mofokom.slee.xml.XmlSupport.SLEE_RESOURCE_ADAPTOR_JAR_URL;
+import static mobi.mofokom.slee.xml.XmlSupport.SLEE_RESOURCE_ADAPTOR_TYPE_JAR_URL;
+import static mobi.mofokom.slee.xml.XmlSupport.SLEE_SBB_JAR_URL;
+import static mobi.mofokom.slee.xml.XmlSupport.SLEE_SERVICE_URL;
+
 import static java.util.stream.Collectors.toList;
 
 import java.io.File;
@@ -29,6 +37,7 @@ import javax.xml.xpath.XPathConstants;
 import mobi.mofokom.slee.xml.CollectAndThrowErrorListener;
 import mobi.mofokom.slee.xml.NodeListIterator;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
@@ -43,10 +52,37 @@ import org.xml.sax.SAXException;
  */
 public class DescriptorSupport {
 
+    /**
+     * Describes how to generate annotated Java sources for the entity
+     * elements of a deployment descriptor: the xslt resource that
+     * produces one .java file per entity, the xpath selecting the entity
+     * elements, the name element holding the class simple name and the
+     * element (optional) holding the fully qualified class name used to
+     * derive the package.
+     */
+    private record AnnSpec(
+      String stylesheet,
+      String entityXPath,
+      String nameElement,
+      String packageElement
+    ) {
+    }
+
     private final SleeAnnotationProcessor processor;
     private final ClassLoader resourceClassLoader
       = Thread.currentThread().getContextClassLoader();
     private final Map<String, String> rsysmap = new HashMap<>();
+    private final Map<String, AnnSpec> annSpecs = new HashMap<>();
+
+    /**
+     * Annotated java source generation is enabled by the "annGen"
+     * processor option, or the annGen system property (used in tests).
+     */
+    private boolean annGenEnabled() {
+        final Map<String, String> options = processor.getOptions();
+        return (options != null && options.containsKey("annGen"))
+          || Boolean.getBoolean("annGen");
+    }
 
     public DescriptorSupport(SleeAnnotationProcessor processor) {
         this.processor = processor;
@@ -57,32 +93,78 @@ public class DescriptorSupport {
         // Load xslt-base.xml using JAXP
         processor.getXmlSupport().getDocumentBuilderFactory().setNamespaceAware(true);
         rsysmap.put(
-          "http://java.sun.com/dtd/slee-event-jar_1_1.dtd",
+          SLEE_EVENT_JAR_URL,
           "event-jar-aj.xslt"
         );
         rsysmap.put(
-          "http://java.sun.com/dtd/slee-profile-spec-jar_1_1.dtd",
+          SLEE_PROFILE_SPEC_JAR_URL,
           "profile-spec-jar-aj.xslt"
         );
         rsysmap.put(
-          "http://java.sun.com/dtd/slee-resource-adaptor-type-jar_1_1.dtd",
+          SLEE_RESOURCE_ADAPTOR_TYPE_JAR_URL,
           "resource-adaptor-type-jar-aj.xslt"
         );
         rsysmap.put(
-          "http://java.sun.com/dtd/slee-resource-adaptor-jar_1_1.dtd",
+          SLEE_RESOURCE_ADAPTOR_JAR_URL,
           "resource-adaptor-jar-aj.xslt"
         );
         rsysmap.put(
-          "http://java.sun.com/dtd/slee-sbb-jar_1_1.dtd",
+          SLEE_SBB_JAR_URL,
           "sbb-jar-aj.xslt"
         );
         rsysmap.put(
-          "http://java.sun.com/dtd/slee-service_1_1.dtd",
+          SLEE_SERVICE_URL,
           "service-aj.xslt"
         );
         rsysmap.put(
-          "http://java.sun.com/dtd/slee-deployable-unit_1_1.dtd",
+          SLEE_DEPLOYABLE_UNIT_URL,
           "deployable-unit"
+        );
+
+        annSpecs.put(
+          "event-jar-aj.xslt",
+          new AnnSpec(
+            "ann/event-jar-ann.xslt",
+            "/event-jar/event-definition",
+            "event-type-name",
+            "event-class-name"
+          )
+        );
+        annSpecs.put(
+          "sbb-jar-aj.xslt",
+          new AnnSpec(
+            "ann/sbb-jar-ann.xslt",
+            "/sbb-jar/sbb",
+            "sbb-name",
+            "sbb-abstract-class-name"
+          )
+        );
+        annSpecs.put(
+          "profile-spec-jar-aj.xslt",
+          new AnnSpec(
+            "ann/profile-spec-jar-ann.xslt",
+            "/profile-spec-jar/profile-spec",
+            "profile-spec-name",
+            "profile-cmp-interface-name"
+          )
+        );
+        annSpecs.put(
+          "resource-adaptor-jar-aj.xslt",
+          new AnnSpec(
+            "ann/resource-adaptor-jar-ann.xslt",
+            "/resource-adaptor-jar/resource-adaptor",
+            "resource-adaptor-name",
+            "resource-adaptor-class-name"
+          )
+        );
+        annSpecs.put(
+          "resource-adaptor-type-jar-aj.xslt",
+          new AnnSpec(
+            "ann/resource-adaptor-type-jar-ann.xslt",
+            "/resource-adaptor-type-jar/resource-adaptor-type",
+            "resource-adaptor-type-name",
+            "activity-type-name"
+          )
         );
 
         for (String s : new String[]{
@@ -151,6 +233,9 @@ public class DescriptorSupport {
                 String outputFile
                   = "target/generated-sources/aj/"
                   + transformFile.replace(".xslt", ".aj");
+                if (annGenEnabled()) {
+                    generateAnnotatedSources(doc, transformFile);
+                }
                 URL xsltBase
                   = SleeAnnotationProcessor.class.getClassLoader().getResource(
                     "aj/" + transformFile
@@ -190,5 +275,104 @@ public class DescriptorSupport {
                 SleeAnnotationProcessor.log.warning(x.getClass().getName() + " " + x.getMessage());
             }
         }
+    }
+
+    /**
+     * Generates one annotated .java source file per entity element of a
+     * scanned deployment descriptor, when the "annGen" option is set.
+     * Each entity element is transformed individually so the class
+     * simple name and package can drive the output file location.
+     */
+    private void generateAnnotatedSources(Document doc, String transformFile) {
+        final AnnSpec spec = annSpecs.get(transformFile);
+        if (spec == null) {
+            SleeAnnotationProcessor.log.info(
+              "no annotated source generation for " + transformFile
+            );
+            return;
+        }
+        try {
+            final XPath xpath = processor.getXmlSupport().getXPath();
+            final NodeList entities = (NodeList) xpath
+              .compile(spec.entityXPath())
+              .evaluate(doc, XPathConstants.NODESET);
+            final TransformerFactory tf = TransformerFactory.newInstance();
+            final Templates templates = tf.newTemplates(
+              new StreamSource(
+                resourceClassLoader.getResourceAsStream(spec.stylesheet())
+              )
+            );
+            for (Node node : new NodeListIterator(entities)) {
+                generateAnnotatedSource(spec, templates, (Element) node);
+            }
+        } catch (Exception x) {
+            SleeAnnotationProcessor.log.warning(
+              x.getClass().getName() + " " + x.getMessage()
+            );
+        }
+    }
+
+    private void generateAnnotatedSource(
+      AnnSpec spec,
+      Templates templates,
+      Element entity
+    ) throws TransformerException, IOException {
+        String name = childText(entity, spec.nameElement());
+        String packageOrNull = childText(entity, spec.packageElement());
+        if (name == null || name.isEmpty()) {
+            SleeAnnotationProcessor.log.warning(
+              "no " + spec.nameElement() + " on " + entity.getNodeName()
+            );
+            return;
+        }
+        String pkg = "";
+        String simple = name;
+        if (name.contains(".")) {
+            // name is a fully qualified class name - split it
+            int i = name.lastIndexOf('.');
+            pkg = name.substring(0, i);
+            simple = name.substring(i + 1);
+        }
+        if (packageOrNull != null && packageOrNull.contains(".")) {
+            pkg = packageOrNull.substring(0, packageOrNull.lastIndexOf('.'));
+        }
+        final String outputFile
+          = "target/generated-sources/annotations-ann/"
+          + pkg.replace('.', '/')
+          + "/"
+          + simple
+          + ".java";
+        final File f = new File(outputFile);
+        f.getParentFile().mkdirs();
+        final Transformer transformer = templates.newTransformer();
+        transformer.setParameter("packageName", pkg);
+        transformer.setParameter("simpleName", simple);
+        transformer.transform(
+          new DOMSource(entity),
+          new StreamResult(f)
+        );
+        SleeAnnotationProcessor.log.info(outputFile);
+    }
+
+    /**
+     * First descendant text with the given local name, searched in
+     * document order (the name/package elements may be nested - e.g.
+     * sbb-abstract-class-name sits inside sbb-classes).
+     */
+    private static String childText(Element parent, String localName) {
+        final NodeList children = parent.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            final Node n = children.item(i);
+            if (localName.equals(n.getLocalName())) {
+                return n.getTextContent().trim();
+            }
+            if (n instanceof Element) {
+                final String text = childText((Element) n, localName);
+                if (text != null) {
+                    return text;
+                }
+            }
+        }
+        return null;
     }
 }

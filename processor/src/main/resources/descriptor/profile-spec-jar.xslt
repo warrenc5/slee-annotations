@@ -2,7 +2,8 @@
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
     <xsl:output method="xml" indent="yes" doctype-public="-//Sun Microsystems, Inc.//DTD JAIN SLEE Profile Specification 1.1//EN" doctype-system="http://java.sun.com/dtd/slee-profile-spec-jar_1_1.dtd" xalan:indent-amount="2" xmlns:xalan="http://xml.apache.org/xalan" />
 
-    <xsl:include href="resource:common.xslt"/>
+    <xsl:include href="resource:descriptor/common.xslt"/>
+    <xsl:include href="resource:common/common-slee-types.xslt"/>
 
     <xsl:key name="usageKey" match="/process/element[@kind='METHOD']/annotation[@name='mobi.mofokom.javax.slee.annotation.UsageParameter']" use="concat(@processed-value,../@enclosing)"/>
     <xsl:template match="/">

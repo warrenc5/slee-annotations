@@ -4,6 +4,7 @@ import static javax.lang.model.element.ElementKind.METHOD;
 import static javax.lang.model.type.TypeKind.NONE;
 
 import java.text.MessageFormat;
+import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.lang.model.element.AnnotationMirror;
@@ -11,8 +12,10 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.PrimitiveType;
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import org.w3c.dom.NodeList;
 
@@ -136,22 +139,19 @@ public class JoinpointSynthesizer {
         int i = 0;
 
         MessageFormat f = new MessageFormat(
-          "public {0} {1}.{2}{3} {4} '{' {5} '}'"
+          "public {0} {1}.{2}{3} {4} '{' {5} '}"
         );
 
         String mm = m.getSimpleName().toString();
         String mb = "";
         String mt = "";
 
-        String mp = m
-          .getParameters()
-          .stream()
-          .map(p -> {
-              return toName(p.asType()) + " " + p.getSimpleName();
-          })
-          .collect(Collectors.joining(",", "(", ")"));
+        String mp = "(" + paramNames(m) + ")";
 
-        if (!m.getReturnType().toString().equals("void")) {
+        ExecutableElement superMethod = findSuperMethod(e, m);
+        if (superMethod != null) {
+            mb = superDelegateBody(m);
+        } else if (!m.getReturnType().toString().equals("void")) {
             mb = "return null;";
         }
 
@@ -188,6 +188,102 @@ public class JoinpointSynthesizer {
             default:
                 return ((PrimitiveType) t).toString();
         }
+    }
+
+    /**
+     * Finds the method declared in the superclass chain of
+     * {@code owner} that {@code m} would override - same simple
+     * name and parameter types, public or protected. Returns null
+     * when the superclass hierarchy declares no such method.
+     */
+    public ExecutableElement findSuperMethod(
+      TypeElement owner,
+      ExecutableElement m
+    ) {
+        if (owner == null) {
+            return null;
+        }
+        TypeMirror sc = owner.getSuperclass();
+        while (sc != null && sc.getKind() != TypeKind.NONE) {
+            TypeElement st = (TypeElement) ((DeclaredType) sc).asElement();
+            for (Element en : st.getEnclosedElements()) {
+                if (en.getKind() != METHOD) {
+                    continue;
+                }
+                ExecutableElement sm = (ExecutableElement) en;
+                if (sameSignature(sm, m) && isInheritedVisible(sm)) {
+                    return sm;
+                }
+            }
+            sc = st.getSuperclass();
+        }
+        return null;
+    }
+
+    private boolean sameSignature(ExecutableElement a, ExecutableElement b) {
+        if (!a.getSimpleName().equals(b.getSimpleName())) {
+            return false;
+        }
+        List<? extends VariableElement> pa = a.getParameters();
+        List<? extends VariableElement> pb = b.getParameters();
+        if (pa.size() != pb.size()) {
+            return false;
+        }
+        for (int i = 0; i < pa.size(); i++) {
+            if (!toName(pa.get(i).asType()).equals(
+              toName(pb.get(i).asType())
+            )) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isInheritedVisible(ExecutableElement m) {
+        return m.getModifiers().contains(Modifier.PUBLIC)
+          || m.getModifiers().contains(Modifier.PROTECTED);
+    }
+
+    /**
+     * "type arg0,type arg1" - the parameter list used both in the
+     * generated signature and (via the names) in super delegation
+     * calls. Unnamed parameters get positional argN names.
+     */
+    public String paramNames(ExecutableElement m) {
+        List<? extends VariableElement> ps = m.getParameters();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ps.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            String n = ps.get(i).getSimpleName().toString();
+            if (n.isEmpty()) {
+                n = "arg" + i;
+            }
+            sb.append(toName(ps.get(i).asType())).append(' ').append(n);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * The delegating body for a generated method implementation:
+     * "super.name(arg0,arg1);" or "return super.name(...);"
+     */
+    public String superDelegateBody(ExecutableElement m) {
+        List<? extends VariableElement> ps = m.getParameters();
+        StringBuilder args = new StringBuilder();
+        for (int i = 0; i < ps.size(); i++) {
+            if (i > 0) {
+                args.append(',');
+            }
+            String n = ps.get(i).getSimpleName().toString();
+            args.append(n.isEmpty() ? "arg" + i : n);
+        }
+        String call = "super." + m.getSimpleName() + "(" + args + ");";
+        if (m.getReturnType().toString().equals("void")) {
+            return call;
+        }
+        return "return " + call;
     }
 
     private void addModifiers(Element e2, org.w3c.dom.Element node) {
