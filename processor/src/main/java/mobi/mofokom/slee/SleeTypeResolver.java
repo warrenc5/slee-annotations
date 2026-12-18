@@ -27,7 +27,7 @@ import org.w3c.dom.Node;
  * Resolves the SLEE base type an annotated element must implement -
  * {@link javax.slee.Sbb}, {@link javax.slee.profile.Profile} or
  * {@link javax.slee.resource.ResourceAdaptor} - extracted from
- * {@link SleeAnnotationProcessor#createNode(Element, AnnotationMirror)}.
+ * {@link AnnotationSupport#createNode(Element, AnnotationMirror)}.
  * When a base type is resolved the missing interfaces and methods are
  * recorded on the generated DOM node.
  *

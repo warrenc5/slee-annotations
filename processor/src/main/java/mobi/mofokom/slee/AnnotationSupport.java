@@ -32,7 +32,7 @@ import org.w3c.dom.Node;
 /**
  * Builds the DOM node describing a single annotation mirror -
  * extracted from
- * {@link SleeAnnotationProcessor#createNode(Element, AnnotationMirror)}.
+ * {@link #createNode(Element, AnnotationMirror)}.
  * Creates the "annotation" node, collects annotation values and applies
  * annotation specific processing (EnvEntry, CMPField, ProfileSpec,
  * StaticQuery, ...).
