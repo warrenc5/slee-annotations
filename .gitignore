@@ -5,3 +5,5 @@ broken
 feature-pack
 nb-configuration.xml
 .rvn.json
+.rvn-merge-*.txt
+release.properties
